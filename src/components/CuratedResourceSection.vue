@@ -5,10 +5,6 @@
     <div class="curated-head">
       <span class="curated-head__bar" aria-hidden="true" />
       <h2 class="curated-head__text">精选资源</h2>
-      <!-- 合集入口放标题行右侧（对齐官方站 2026-10-12）：合集区块就在首页下方，锚点滚过去 -->
-      <a class="curated-head__more" href="#resource-collection">
-        全部资源合集 <span aria-hidden="true">→</span>
-      </a>
     </div>
 
     <!-- 分类筛选 chips（对齐官方站 2026-10-12）：客户端过滤，不加接口。
@@ -284,30 +280,6 @@ onMounted(fetchItems);
   line-height: 1.45;
   color: var(--text-primary);
   word-break: break-word;
-}
-
-/* 资源合集入口（对齐官方站 2026-10-12）：标题行右侧实心按钮 */
-.curated-head__more {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 5px 14px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, var(--primary), var(--secondary));
-  color: #fff;
-  font-size: 13px;
-  font-weight: 700;
-  text-decoration: none;
-  white-space: nowrap;
-  box-shadow: 0 2px 8px rgba(15, 118, 110, 0.25);
-  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
-}
-
-.curated-head__more:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(15, 118, 110, 0.35);
-  text-decoration: none;
 }
 
 /* 备注与名称的灰度/字号再拉开一档：让"名称"先被看到，"说明"退到第二眼 */
