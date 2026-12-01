@@ -6,22 +6,30 @@
       name="viewport"
       content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
     />
-    <title>PanHub · 全网最全的网盘搜索</title>
+    <!-- 标题与描述按官方站 2026-11-29 口径（GSC 数据重写）：核心词「网盘搜索」
+         放最前，描述里补「盘搜 / 云盘搜索」两个低 CTR 别名词，尾部给「点进去能
+         得到什么」的钩子。路由切换时由 src/router.ts 按页面改写 -->
+    <title>网盘搜索 - 百度网盘、夸克网盘、迅雷资源免费搜 · PanHub</title>
     <meta
       name="description"
-      content="PanHub：聚合阿里云盘、夸克、百度网盘、115、迅雷等平台的全网最全网盘搜索工具，实时检索分享资源，快速、高效。"
+      content="PanHub 盘搜·云盘搜索：10000000+ 网盘资源免费领，一站搜百度网盘、夸克网盘、迅雷、UC、移动云盘，找到即可复制分享链接免费保存，点开即用。"
     />
     <meta
       name="keywords"
-      content="网盘搜索, 阿里云盘, 夸克, 百度网盘, 115, 迅雷, 资源搜索, 盘搜, panhub, 网盘聚合搜索"
+      content="网盘搜索, 百度网盘搜索, 夸克网盘搜索, 迅雷网盘搜索, UC网盘搜索, 移动云盘搜索, 网盘资源搜索, 网盘资源, 资源搜索, 盘搜, PanHub"
     />
     <meta name="theme-color" content="#111111" />
-    <!-- 站点图标 / PWA manifest 统一使用官方 logo（CDN SVG） -->
-    <link
-      rel="icon"
-      type="image/svg+xml"
-      href="https://cdn.jsdmirror.com/gh/wu529778790/img.shenzjd.com@master/blog/imgx-20260828-151509-5bk7.svg"
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="PanHub" />
+    <meta property="og:title" content="网盘搜索 - 百度网盘、夸克网盘、迅雷资源免费搜 · PanHub" />
+    <meta
+      property="og:description"
+      content="PanHub 盘搜·云盘搜索：10000000+ 网盘资源免费领，一站搜百度网盘、夸克网盘、迅雷、UC、移动云盘，找到即可复制分享链接免费保存，点开即用。"
     />
+    <meta name="twitter:card" content="summary" />
+    <!-- 站点图标 / PWA manifest 统一使用本地 logo（2026-09-24 起官方站也改为同源
+         加载：少一次第三方 DNS+TLS 握手；SVG 自带圆角，无需额外处理） -->
+    <link rel="icon" type="image/svg+xml" href="./icons/logo.svg" />
     <link rel="manifest" href="./site.webmanifest" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
 

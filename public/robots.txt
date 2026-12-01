@@ -1,5 +1,24 @@
-User-Agent: *
-Disallow: /api/
+# PanHub robots.txt（静态开源版）
+# 页面全部开放抓取。本工程是纯静态站点，构建产物里没有 /api/ 与 /admin，
+# 搜索接口由浏览器直连官方 API，因此不再声明这些服务端路径。
+# 也因此没有 sitemap.xml（hash 路由不是独立 URL），不写 Sitemap 行。
 
-# 指定站点地图，帮助搜索引擎更快发现页面
-Sitemap: https://panhub.shenzjd.com/sitemap.xml
+User-Agent: *
+Allow: /
+
+# 检索型 AI 爬虫：显式允许抓页面，便于在 AI 回答中被正确检索与引用。
+User-Agent: GPTBot
+User-Agent: OAI-SearchBot
+User-Agent: ChatGPT-User
+User-Agent: ClaudeBot
+User-Agent: Claude-User
+User-Agent: Claude-SearchBot
+User-Agent: PerplexityBot
+User-Agent: Perplexity-User
+User-Agent: Google-Extended
+User-Agent: Applebot-Extended
+User-Agent: CCBot
+User-Agent: Bytespider
+User-Agent: Amazonbot
+User-Agent: meta-externalagent
+Allow: /

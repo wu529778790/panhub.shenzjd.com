@@ -1,15 +1,33 @@
 {
-  "name": "PanHub",
+  "name": "PanHub · 网盘搜索",
   "short_name": "PanHub",
+  "description": "一站搜百度网盘、夸克网盘、迅雷、UC、移动云盘资源，找到即可复制分享链接免费保存。",
+  "lang": "zh-CN",
   "background_color": "#ffffff",
-  "theme_color": "#0f766e",
+  "theme_color": "#111111",
   "display": "standalone",
   "start_url": "./",
   "scope": "./",
   "icons": [
     {
+      "src": "icons/pwa-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/pwa-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/pwa-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/logo.svg",
       "sizes": "any",
-      "src": "https://cdn.jsdmirror.com/gh/wu529778790/img.shenzjd.com@master/blog/imgx-20260828-151509-5bk7.svg",
       "type": "image/svg+xml"
     }
   ]
