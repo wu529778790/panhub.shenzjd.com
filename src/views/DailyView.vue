@@ -36,6 +36,7 @@
       <DailyChatFeed v-if="groups.length" :groups="groups" class="daily-body" />
       <div v-else class="daily-empty">
         <template v-if="loading">正在加载…</template>
+        <template v-else-if="failed">列表加载失败了，刷新页面再试一次</template>
         <template v-else-if="tab === 'community'">
           最近 24 小时还没有人转存，用顶部搜索框搜一搜，点「获取」就会出现在这里
         </template>
@@ -108,6 +109,8 @@ const ENDPOINT: Record<TabKey, string> = {
 const items = ref<DailyFeedItem[]>([]);
 const hasMore = ref(false);
 const loading = ref(true);
+/** 两次都拉不到（网络/接口故障）——空态文案要说「失败」，不能说「还没有更新」 */
+const failed = ref(false);
 
 interface DailyEnvelope {
   code: number;
@@ -115,9 +118,9 @@ interface DailyEnvelope {
   data?: DailyPayload;
 }
 
-async function fetchPage(offset: number): Promise<DailyPayload | null> {
+async function fetchPage(offset: number, limitMs = 2000): Promise<DailyPayload | null> {
   // 2s 熔断：这个页面的列表就是它的全部价值，网络/Turso 抖不能卡住整页
-  const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 2000));
+  const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), limitMs));
   // 接口是 { code, message, data:{items,hasMore} } 信封，必须拆一层——
   // 直接把信封当 payload 用会让 items 永远 undefined（页面永远空）
   const task = fetch(`${API_BASE}${ENDPOINT[tab.value]}?limit=${FETCH_LIMIT}&offset=${offset}`)
@@ -158,7 +161,12 @@ function fillViewport() {
 }
 
 onMounted(async () => {
-  if (!applyData(await fetchPage(0))) loading.value = false;
+  // 首次 2s 熔断拿不到就补拉一次（官方站是 SSR 一次 + 客户端 refresh 一次，
+  // 静态版没有 SSR，只有这一次机会——不补拉的话慢网用户会看到假空态）
+  const first = (await fetchPage(0)) ?? (await fetchPage(0, 8000));
+  // 拿到空列表 ≠ 失败：只有两次都没拿到响应才算失败
+  failed.value = !first;
+  if (!applyData(first)) loading.value = false;
   if (!sentinel.value || typeof IntersectionObserver === "undefined") return;
   // 首次回调时 hasMore 可能还没刷新，补一次主动判断
   fillViewport();
@@ -179,7 +187,7 @@ onBeforeUnmount(() => {
 async function loadMore() {
   loading.value = true;
   try {
-    const next = await fetchPage(items.value.length);
+    const next = await fetchPage(items.value.length, 8000);
     if (next?.items?.length) {
       items.value = [...items.value, ...next.items];
       hasMore.value = !!next.hasMore;
@@ -201,8 +209,11 @@ async function switchTab(next: TabKey) {
   items.value = [];
   hasMore.value = false;
   loading.value = true;
+  failed.value = false;
   try {
-    const nextPage = await fetchPage(0);
+    // 切 tab 是用户主动操作，允许等久一点（2s 熔断会把慢网用户直接晾成空态）
+    const nextPage = await fetchPage(0, 8000);
+    failed.value = !nextPage;
     if (nextPage?.items?.length) {
       items.value = nextPage.items;
       hasMore.value = !!nextPage.hasMore;
