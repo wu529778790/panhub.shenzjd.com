@@ -65,38 +65,15 @@ function rememberDelivery(key: string, data: any, url: string): void {
 }
 
 /**
- * 每日预算打满记忆（对齐官方站 2026-10-26）：键 = 盘型，值 = 北京时间日期串。
+ * 每日预算闸（服务端 transferBudgetStore）在前端**完全无感**
+ * （2026-11-18 官方站拍板）：额度用完后静默回退原始链接，前端与正常交付同态——
+ * 弹窗不提示、标题不提、按钮文案不改，规则只留在服务端日志与埋点
+ * （kind=daily_budget / ip_budget / rate_limited）里给内部看。
  *
- * 官方站线上实证：预算闸一天挡掉 324 次点击（占全天 33%），单个用户对同一盘型
- * 连点 53 次——后端每次都在内存里 1ms 挡回去，但用户完全不知道发生了什么，
- * 数据也被噪声污染。这里记住「今天这个盘型已打满」，把按钮文案改成
- * 「获取原链接」，点击前就消除误解；跨日（北京时间 0 点）自动失效。
- * 只存模块级内存，刷新即丢——最坏多打一次请求，绝不误拦可用额度。
+ * 因此这里不保留任何 budget 状态记忆：早前那版会把按钮文案改成「获取原链接」、
+ * 弹窗顶部挂一条「今日额度已用完」的琥珀提示，等于把内部成本规则直接写在了
+ * 用户界面上，已整体移除。
  */
-const budgetReached = ref<Record<string, string>>({});
-
-/** 预算用完的默认话术（服务端下发 message 优先） */
-const BUDGET_MSG =
-  "今日该网盘获取次数已达上限，已为你准备原始链接，明天 0 点后恢复";
-
-/** 北京时间日期键（与服务端 formatDateKey 同口径，0 点翻篇即失效） */
-function todayKeyBjt(): string {
-  return new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10);
-}
-
-function isBudgetReached(driver?: string | null): boolean {
-  return !!driver && budgetReached.value[driver] === todayKeyBjt();
-}
-
-function markBudgetReached(driver?: string | null): void {
-  if (!driver) return;
-  budgetReached.value[driver] = todayKeyBjt();
-}
-
-/** 供列表层做按钮文案（ResultGroup 消费） */
-export function isDriverBudgetReached(driver?: string | null): boolean {
-  return isBudgetReached(driver);
-}
 
 /** key → 失效原因（dead 后再点直接展示） */
 const deadMsgCache = ref<Record<string, string>>({});
@@ -107,25 +84,6 @@ let toastTimer: ReturnType<typeof setTimeout> | null = null;
 /** 全局在跑的「获取」动作数：>0 时禁止再发起新的获取 */
 const busyCount = ref(0);
 const anyBusy = computed(() => busyCount.value > 0);
-
-/**
- * 「立即获取」弹窗 loading 态的最短展示时长（ms）。
- *
- * 为什么必须有：五盘是真实转存（实测 5~30s），而非五盘 / 命中缓存走的是
- * 「原链接交付」——后端毫秒级就返回，弹窗会闪一下直接跳「获取成功」，用户会
- * 以为「根本没请求」（同小程序端 TRANSFER_AD_MIN_MS = 3000 的处理）。
- * 补足到最短时长，等待期的转圈才是可信的。
- *
- * 只对**会落到弹窗结果态**的路径补齐（成功 / 失效 / 回退 / 无兜底）；
- * 限流不补——那一条直接给下一步动作（换网盘/明天再来），让用户白等没有意义。
- */
-const MIN_LOADING_MS = 3000;
-
-/** 把 loading 态补足到最短展示时长（超过则立即返回，不额外等待） */
-async function ensureMinLoading(startedAt: number): Promise<void> {
-  const remain = MIN_LOADING_MS - (Date.now() - startedAt);
-  if (remain > 0) await new Promise((r) => setTimeout(r, remain));
-}
 
 // —— 内置等待/资源弹窗（components/TransferStatusDialog.vue）——
 // 交互（2026-09-21 改版，PC 转移动端）：点击「获取」即弹「正在获取」；
@@ -138,8 +96,6 @@ type TransferDialogStatus =
   | "dead"
   | "fallback"
   | "limited"
-  /** 该盘型今日代存额度已用完（2026-10-26）：仍有原链接可保存，但要显性说明 */
-  | "budget"
   | "error";
 
 const dialogOpen = ref(false);
@@ -221,7 +177,8 @@ export function useTransfer(onAuthRequired?: () => Promise<boolean> | boolean) {
     url: string;
     name?: string;
     /** 盘型（列表层的分组 key，如 quark/baidu）：直链已被后端全量剥离，
-     *  前端拿不到 url，只能由调用方带下来——用于「今日额度已满」的本地记忆 */
+     *  前端拿不到 url，只能由调用方带下来——现在只用于兜底归因，
+     *  不再参与任何额度提示（额度打满对前端不可见） */
     driver?: string;
   }): Promise<void> {
     const key = item.tid || item.url;
@@ -247,8 +204,6 @@ export function useTransfer(onAuthRequired?: () => Promise<boolean> | boolean) {
     busyCount.value++;
     statusMap.value[key] = "loading";
     openTransferDialog(key);
-    // 补时基准：从弹窗亮起那一刻算（见 MIN_LOADING_MS）
-    const startedAt = Date.now();
     const finish = () => {
       busyCount.value = Math.max(0, busyCount.value - 1);
     };
@@ -309,7 +264,6 @@ export function useTransfer(onAuthRequired?: () => Promise<boolean> | boolean) {
               : "该资源暂无法获取";
           deadMsgCache.value[key] = msg;
           statusMap.value[key] = "dead";
-          await ensureMinLoading(startedAt);
           failTransferDialog(msg, "dead");
           return;
         }
@@ -329,24 +283,32 @@ export function useTransfer(onAuthRequired?: () => Promise<boolean> | boolean) {
         // ③ 未获取到新链接（风控/容量等）：中性原因 + 保留原链接复制入口；
         //    状态回 idle，稍后可重试
         if (resp.code === 0 && resp.data?.fallback) {
-          // 每日预算打满（对齐官方站 2026-10-26）：与「瞬时回退」分开表达——
-          // 前者当天不会变好，必须说清"是额度用完了、给的是原始链接"，否则用户
-          // 会以为自己点失败而反复重点（官方站实证单用户连点 53 次）。
-          const budgetHit = resp.data.kind === "daily_budget";
+          const origin = resp.data.share_url || item.url;
+          // 额度/频控类回退（2026-11-18 官方站拍板）：与正常交付**完全同态**——
+          // 不弹提示条、不改标题、不改按钮文案，用户看到的就是一次成功获取。
+          // - daily_budget：每日代存预算打满
+          // - ip_budget：匿名双维度额度（设备 cookie / IP 网段）
+          // - rate_limited：交付频率闸（点太快了）
+          // 这几档用户拿到的都是**可用链接**，把内部风控规则透给用户没有意义，
+          // 还会让人以为自己点失败而反复重点。
+          if (
+            (resp.data.kind === "daily_budget" ||
+              resp.data.kind === "ip_budget" ||
+              resp.data.kind === "rate_limited") &&
+            origin
+          ) {
+            shareTextCache.value[key] = buildShareText({ ...resp.data, share_url: origin });
+            rememberDelivery(key, resp.data, origin);
+            statusMap.value[key] = "done";
+            openTransferDialog(key, true);
+            return;
+          }
+          // 其余回退（risk/capacity/vip/cookie/copyright/adult）：保持中性提示，
+          // 用户手里仍是一份可用的链接
           const msg =
             typeof resp.data.message === "string" && resp.data.message
               ? resp.data.message
-              : budgetHit
-                ? BUDGET_MSG
-                : "未能获取到新链接，已为你准备原始链接";
-          const origin = resp.data.share_url || item.url;
-          if (budgetHit) {
-            markBudgetReached(
-              String(resp.data.driver || "") ||
-                item.driver ||
-                driverOf(origin || "")
-            );
-          }
+              : "未能获取到新链接，已为你准备原始链接";
           if (origin) {
             // 兜底也是交付（2026-09-21 用户反馈）：复制给用户的必须是**口令文本**，
             // 裸 URL 粘进各盘 APP 没反应（APP 靠剪贴板识别口令）——同时留一份结构化
@@ -355,11 +317,7 @@ export function useTransfer(onAuthRequired?: () => Promise<boolean> | boolean) {
             rememberDelivery(key, resp.data, origin);
           }
           statusMap.value[key] = "idle";
-          await ensureMinLoading(startedAt);
-          failTransferDialog(
-            msg,
-            origin ? (budgetHit ? "budget" : "fallback") : "error"
-          );
+          failTransferDialog(msg, origin ? "fallback" : "error");
           return;
         }
 
@@ -385,15 +343,11 @@ export function useTransfer(onAuthRequired?: () => Promise<boolean> | boolean) {
       // 兜底也没拿到链接（tid 过期/未登录，且直链已被剥离）：不能假装获取成功
       if (!shareText) {
         statusMap.value[key] = "idle";
-        await ensureMinLoading(startedAt);
         failTransferDialog("内容已过期，请重新搜索后再获取");
         return;
       }
       shareTextCache.value[key] = shareText;
       statusMap.value[key] = "done";
-      // 成功同样补足最短 loading：非五盘/缓存命中的交付是毫秒级的，
-      // 不补会让弹窗一闪就跳到「获取成功」，用户以为根本没请求
-      await ensureMinLoading(startedAt);
       openTransferDialog(key, true);
     } finally {
       finish();

@@ -58,15 +58,14 @@ interface CheckResponse {
 /** 单次探活请求的最大链接数（与后端一致） */
 const MAX_LINKS_PER_REQUEST = 50;
 
-/** 索引键：与后端注册表一对一，tid 优先 */
+/** 索引键：与后端注册表一对一（只认 tid；没有 tid 的条目不参与探活） */
 function keyOf(l: CheckTarget): string {
-  return l.tid || l.url || "";
+  return l.tid || "";
 }
 
-/** 上报体：有 tid 只发 tid（服务端自己换链接与提取码），否则退回 url + password */
+/** 上报体：只发 tid（服务端自己用注册表换链接与提取码） */
 function payloadOf(l: CheckTarget) {
-  if (l.tid) return { tid: l.tid };
-  return { url: l.url, password: l.password };
+  return { tid: l.tid };
 }
 
 /** 模块级单例（跨组件共享状态，避免重复请求） */
@@ -94,26 +93,29 @@ function createStore() {
     // 标记在途，防止同批次重复入队
     for (const it of items) inFlight.add(keyOf(it));
 
-    // 匿名票据（对齐官方站 2026-09-24 访客准入）：探活对访客同口径放行
-    //（服务端紧档频控），请求前把票拼在 URL 上；拿不到 → 不带，服务端按无票策略处理
+    // 匿名票据（2026-09-24 访客准入）：探活对访客同口径放行（服务端紧档频控）。
+    // 2026-11-30 起走请求头，不再拼 URL（URL 会进访问日志）；拿不到 → 不带
     const atPromise = getAnonTicketSafe().catch(() => null);
 
     atPromise
       .then((at) =>
-        apiPost<CheckResponse>(
-          at ? `/check?at=${encodeURIComponent(at)}` : "/check",
-          { items: items.map(payloadOf) }
-        )
+        apiPost<CheckResponse>("/check", { items: items.map(payloadOf) }, {
+          headers: {
+            accept: "application/json",
+            "content-type": "application/json",
+            ...(at ? { "x-anon-ticket": at } : {}),
+          },
+        })
       )
       .then((res) => {
         const results = res?.data?.results || [];
         if (results.length === 0) return;
         const next = { ...statusMap.value };
         for (const r of results) {
-          const key = r.tid || r.url;
-          if (!key) continue;
-          next[key] = { key, url: r.url, status: r.status, reason: r.reason };
-          retryCount.delete(key);
+          // 服务端按 url 反查回填 tid；换不回链接的条目会被静默跳过
+          if (!r?.tid) continue;
+          next[r.tid] = { key: r.tid, url: r.url, status: r.status, reason: r.reason };
+          retryCount.delete(r.tid);
         }
         statusMap.value = next;
       })

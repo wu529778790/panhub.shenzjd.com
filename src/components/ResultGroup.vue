@@ -28,7 +28,11 @@
           <span
             class="resource-link"
             :class="{ 'resource-link--suspect': linkStatus(r) === 'bad' }"
-            :title="linkStatus(r) === 'bad' ? '该资源疑似失效，仍可点击尝试' : '点击立即获取'"
+            :title="
+              linkStatus(r) === 'bad'
+                ? '系统探测该资源可能已失效，仍可点击尝试获取'
+                : '点击获取资源'
+            "
             @click="handleGet(r)">
             <span class="link-text">{{ r.note || "网盘资源" }}</span>
           </span>
@@ -104,7 +108,7 @@
 
 <script setup lang="ts">
 import { computed, watch } from "vue";
-import { isDriverBudgetReached, useTransfer } from "../composables/useTransfer";
+import { useTransfer } from "../composables/useTransfer";
 import { useLinkCheck } from "../composables/useLinkCheck";
 import type { MergedLink } from "../types";
 
@@ -118,7 +122,8 @@ const props = defineProps<{
   /** 是否在卡片头部显示「展开」（默认由底部按钮承担） */
   canToggleCollapse?: boolean;
   /** 盘型 key（分组 key，如 quark/baidu）：直链已被后端剥离，前端唯一能知道
-   *  盘型的来源，用于「今日额度已用完」的本地记忆与按钮文案（2026-10-26） */
+   *  盘型的来源。2026-11-18 起不再参与任何额度提示（代存额度打满对前端不可见），
+   *  仅作为分组标识保留 */
   type?: string;
 }>();
 
@@ -127,9 +132,6 @@ defineEmits(["toggle"]);
 // 「获取」：状态与请求都在 useTransfer 单例里，同一资源在多个卡片/分组间共享状态，
 // 避免重复请求；无 tid 的条目（正版合规源等）同样走后端，由服务端交付并计费
 const { statusOf: transferStatus, requestTransfer, anyBusy: transferBusy } = useTransfer();
-// 该盘型今日代存额度是否已打满：打满后点击照样能拿到**原始链接**，
-// 只是文案要说清"拿的是原链接"，避免用户以为点失败而反复重试
-const budgetFull = computed(() => isDriverBudgetReached(props.type));
 
 // 链接有效性检测（服务端探活，异步懒查当前可见链接）。
 // 必须声明在 isTransferBtnDisabled / handleGet 之前：两者在渲染期都会读探活结果，
@@ -137,9 +139,10 @@ const budgetFull = computed(() => isDriverBudgetReached(props.type));
 const { enqueue, statusOf } = useLinkCheck();
 
 function linkStatus(r: MergedLink) {
-  // 直链已全量剥离（含非五盘），探活按 tid 上报与索引；
-  // 没有 tid 的旧数据（浏览器缓存的旧响应）回落 url 键
-  return statusOf(r.tid || r.url)?.status;
+  // 探活只按 tid 上报与索引（服务端 /api/check 也只接受 tid）；
+  // 没有 tid 的条目（正版合规源、浏览器缓存的旧响应）永不参与探活，自然无角标
+  if (typeof r.tid !== "string" || !r.tid) return undefined;
+  return statusOf(r.tid)?.status;
 }
 
 function getStatus(r: MergedLink) {
@@ -163,18 +166,17 @@ function isTransferBtnDisabled(r: MergedLink): boolean {
   return st === "loading" || st === "dead" || (transferBusy.value && st !== "done");
 }
 
-/** 按钮文案：默认动作统一叫「立即获取」（与小程序端一致，不区分盘型） */
+/** 按钮文案：默认动作统一叫「获取」（2026-09-05 用户拍板，与小程序端一致） */
 function transferBtnLabel(r: MergedLink): string {
   const st = getStatus(r);
   if (st === "loading") return "获取中…";
   if (st === "done") return "已获取";
   if (st === "dead") return "已失效";
-  // 该盘型今日额度已用完：仍可点，但拿到的是原始分享链接——先说清楚，
-  // 不让用户以为是自己点失败（2026-10-26）
-  if (budgetFull.value) return "获取原链接";
+  // 注意：每日代存额度打满后**不做任何文案变化**（2026-11-18 官方站拍板）——
+  // 额度规则只在内部可见，按钮一律「获取」，用户拿到的仍是可用链接
   // 疑似失效：文案保留"可以点"的语义，不用「已失效」这种结论式措辞
   if (linkStatus(r) === "bad") return "仍要试试";
-  return transferBusy.value ? "排队中…" : "立即获取";
+  return transferBusy.value ? "排队中…" : "获取";
 }
 
 function btnTitle(r: MergedLink): string {
@@ -182,10 +184,9 @@ function btnTitle(r: MergedLink): string {
   const st = getStatus(r);
   if (st === "done") return "点击查看并复制获取的内容";
   if (st === "loading") return "正在获取";
-  if (budgetFull.value) return "该网盘今日代存额度已用完，点击获取原始分享链接";
   if (transferBusy.value) return "正在获取其他资源，请稍候";
   if (linkStatus(r) === "bad") return "系统探测该资源可能已失效，仍可点击尝试获取";
-  return "立即获取资源";
+  return "获取资源";
 }
 
 async function handleGet(r: MergedLink) {
