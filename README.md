@@ -58,19 +58,41 @@ WebSite 结构化数据，地址取 `document.baseURI`，不写死域名。
 |------|------|
 | Cloudflare | 点顶部按钮一键部署（仓库已内置 `wrangler.jsonc`）；或构建后 `npx wrangler deploy` |
 | Vercel | 点顶部按钮一键部署，或框架预设选 `Vite`、构建命令 `npm run build`、输出目录 `dist` |
-| Docker | 见下一节（仓库已内置 Dockerfile） |
+| Docker | 见下一节（CI 同时推 GHCR 与 Docker Hub，仓库已内置 Dockerfile） |
 | 任意静态托管 | 本地 `npm run build` 后，把 `dist/` 整个目录上传 |
 
 > 构建时 `base` 已设为相对路径，部署在子路径（如 `/仓库名/`）也能正常工作。
 
-### Docker（镜像由 CI 自动发布到 GHCR，push 到 `main` 即更新）
+### Docker（镜像由 CI 同时发布到 GHCR 与 Docker Hub，push 到 `main` 即更新）
+
+两个 registry 的内容完全一致，同一份产物、同一组标签，任选其一拉取：
+
+| Registry | 镜像地址 |
+|------|------|
+| Docker Hub | `wu529778790/panhub.shenzjd.com:latest` |
+| GitHub Container Registry | `ghcr.io/wu529778790/panhub.shenzjd.com:latest` |
 
 ```bash
+# Docker Hub（国内拉取更稳）
+docker run -d --name panhub.shenzjd.com -p 8080:80 wu529778790/panhub.shenzjd.com:latest
+
+# 或 GHCR
 docker run -d --name panhub.shenzjd.com -p 8080:80 ghcr.io/wu529778790/panhub.shenzjd.com:latest
+
 # 打开 http://localhost:8080
 ```
 
-> 本地没有镜像时 `docker run` 会自动拉取，无需手动 build。
+> 本地没有镜像时 `docker run` 会自动拉取，无需手动 build。每个 registry 都同时打
+> `latest` 与 `<commit sha>` 两个标签，想固定版本时用后者。
+
+**Fork 后自行发布**：GHCR 走内置 `GITHUB_TOKEN`，不用配置；Docker Hub 需要在
+仓库 **Settings → Secrets and variables → Actions** 里加两个 Secret：
+
+- `DOCKERHUB_USERNAME`：Docker Hub 用户名（同时决定镜像的命名空间）
+- `DOCKERHUB_TOKEN`：Docker Hub 的 Access Token（**推荐**，在 Account Settings →
+  Security 里生成）或账号密码
+
+配好后推 `main` 即同时发布到两处，镜像名自动跟着 `DOCKERHUB_USERNAME` 走。
 
 - 两阶段构建：Node 20 编译产物 → `nginx:1.27-alpine` 托管，镜像里不含源码与 node_modules
 - nginx 已配好 gzip、协商缓存（产物文件名固定不打 hash，no-cache + ETag 保证发版即生效）

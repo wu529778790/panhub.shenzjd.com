@@ -1,6 +1,9 @@
 name: Build and Push Docker Image
 
-# push 到 main 自动构建镜像并发布到 GHCR（ghcr.io/<owner>/<repo>:latest + sha）。
+# push 到 main 自动构建镜像，同时发布到两个 registry：
+# - GHCR：ghcr.io/<owner>/<repo>，用内置 GITHUB_TOKEN，开箱即用
+# - Docker Hub：docker.io/<DOCKERHUB_USERNAME>/panhub.shenzjd.com，
+#   需要仓库 Secrets 里的 DOCKERHUB_USERNAME / DOCKERHUB_TOKEN
 # 产物为两阶段构建的纯静态 nginx 镜像（见 Dockerfile），供 docker pull 部署。
 on:
   push:
@@ -23,8 +26,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set image name
-        run: echo "IMAGE_NAME=ghcr.io/$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')" >> $GITHUB_ENV
+      # 两个 registry 用同一份产物、同一组 tag，只是命名空间不同。
+      # Docker Hub 的命名空间取 secret，fork 后只改 secret 就能推到自己的账号。
+      - name: Set image names
+        run: |
+          echo "GHCR_IMAGE=ghcr.io/$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_ENV"
+          echo "DOCKERHUB_IMAGE=docker.io/${{ secrets.DOCKERHUB_USERNAME }}/panhub.shenzjd.com" >> "$GITHUB_ENV"
 
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@v3
@@ -32,6 +39,13 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          registry: docker.io
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -43,7 +57,9 @@ jobs:
           context: .
           push: true
           tags: |
-            ${{ env.IMAGE_NAME }}:latest
-            ${{ env.IMAGE_NAME }}:${{ github.sha }}
+            ${{ env.GHCR_IMAGE }}:latest
+            ${{ env.GHCR_IMAGE }}:${{ github.sha }}
+            ${{ env.DOCKERHUB_IMAGE }}:latest
+            ${{ env.DOCKERHUB_IMAGE }}:${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
