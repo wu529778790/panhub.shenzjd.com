@@ -200,6 +200,10 @@ import { forceVerify } from "../api/auth";
 import { orderDriverGroups } from "../utils/driverPriority";
 import type { MergedLink } from "../types";
 
+// 供 KeepAlive 按名字缓存（只缓存首页：搜索状态不因去「每日更新」再回来而丢失，
+// 每日更新页每次进入都重新拉最新数据）
+defineOptions({ name: "HomeView" });
+
 // ===== 状态 =====
 const kw = ref("");
 // 最近一次「已提交」的搜索词（输入框改了但没点搜索时，结果仍属于上一个词，

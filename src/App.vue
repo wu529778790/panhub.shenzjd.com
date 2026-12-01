@@ -36,10 +36,10 @@
       <button class="announce-bar__close" type="button" aria-label="关闭公告" title="关闭" @click="dismissAnnouncement">✕</button>
     </div>
 
-    <!-- 主内容区：hash 路由切换视图。KeepAlive 保住首页的搜索状态，
-         从「每日更新」返回时不用重搜一次（与官方站多页行为对齐） -->
+    <!-- 主内容区：hash 路由切换视图。KeepAlive 只缓存首页——搜索状态不因去
+         「每日更新」再回来而丢失；独立页面每次进入都重新拉最新数据 -->
     <main class="main">
-      <KeepAlive>
+      <KeepAlive include="HomeView">
         <component :is="currentView" />
       </KeepAlive>
     </main>
@@ -65,6 +65,7 @@ import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from "vue"
 import TransferStatusDialog from "./components/TransferStatusDialog.vue";
 import NoticeModal from "./components/NoticeModal.vue";
 import HomeView from "./views/HomeView.vue";
+import DailyView from "./views/DailyView.vue";
 import { useAnnouncement } from "./composables/useAnnouncement";
 import { useToast } from "./composables/useToast";
 import { useDarkMode } from "./composables/useDarkMode";
@@ -73,6 +74,7 @@ import { currentRoute } from "./router";
 // ===== 视图切换（hash 路由，见 src/router.ts） =====
 const VIEWS = {
   home: HomeView,
+  daily: DailyView,
 } as const;
 
 const currentView = computed(
