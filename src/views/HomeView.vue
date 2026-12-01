@@ -71,11 +71,34 @@
       </div>
     </div>
 
-    <!-- 结果区 -->
+    <!-- 结果区（2026-11-25 对齐官方站）：遮罩只在「首批新结果尚未到达」时盖 —
+         chunk 是逐批到达的（线上首批 ≈0.7s，done 要等最慢的 urldb ≈2.2s），
+         用 loading 会让内容明明已经渲染好了还被蒙层挡着 1.5 秒 -->
     <section
       v-if="hasResults"
       class="results-section"
-      :class="{ 'results-section--refreshing': loading && !paused }">
+      :class="{ 'results-section--refreshing': awaitingFirstChunk && !paused }">
+      <!-- 阶梯降级提示（对齐官方站 2026-09-18）：长关键词退到更宽的核心名才召回
+           得到结果时告知用户，避免误以为「搜错了/搜漏了」 -->
+      <div v-if="matchHint" class="match-hint">
+        <svg
+          class="match-hint__icon"
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 16v-4" />
+          <path d="M12 8h.01" />
+        </svg>
+        <span>{{ matchHint.text }}</span>
+      </div>
+
       <div class="results-grid">
         <ResultGroup
           v-for="group in groupedResults"
@@ -178,6 +201,9 @@ import type { MergedLink } from "../types";
 
 // ===== 状态 =====
 const kw = ref("");
+// 最近一次「已提交」的搜索词（输入框改了但没点搜索时，结果仍属于上一个词，
+// 阶梯提示必须按真正搜过的那个词算，不能用 kw 现值）
+const submittedKw = ref("");
 const searchCat = ref("");
 const filterPlatform = ref("all");
 const expandedSet = ref<Set<string>>(new Set());
@@ -192,6 +218,7 @@ const {
   total,
   merged,
   hasResults,
+  awaitingFirstChunk,
   autoPausedAtLimit,
   performSearch,
   continueSearch,
@@ -240,6 +267,7 @@ async function handleAuthRequired() {
 async function doSearch() {
   const keyword = kw.value.trim();
   if (!keyword || loading.value) return;
+  submittedKw.value = keyword;
   syncUrl(keyword);
   await performSearch({
     keyword,
@@ -321,14 +349,70 @@ function handleToggle(type: string) {
   filterPlatform.value = type;
 }
 
-/** 固定按发布时间降序（流式推送时组内顺序是到达顺序） */
+/**
+ * 排序（对齐官方站 2026-09-17：相关性优先，同档按发布时间降序）
+ *
+ * 为什么不能只按时间：搜「楚门的世界」时，正文里恰好出现「世界」两个字的当日新帖
+ * （综艺/动画更新）会压在真正叫《楚门的世界》的老资源前面。score 由后端按标题
+ * 算好随条目下发（0~100，口径见 utils/searchRelevance.ts），这里必须再排一次：
+ * SSE 是多批到达的，chunk 合并后组内顺序会乱。
+ *
+ * 缺 score 的条目（本地缓存的旧响应）视为 0 沉底，不会因 undefined 比较出 NaN。
+ */
 function sortedItems(items: MergedLink[]): MergedLink[] {
-  return [...items].sort(
-    (a, b) =>
-      new Date(b?.datetime || "1970-01-01").getTime() -
-      new Date(a?.datetime || "1970-01-01").getTime()
-  );
+  const scoreOf = (item: MergedLink) =>
+    typeof item?.score === "number" ? item.score : 0;
+  const timeOf = (item: MergedLink) => {
+    const t = new Date(item?.datetime || "1970-01-01").getTime();
+    return Number.isFinite(t) ? t : 0;
+  };
+  return [...items].sort((a, b) => {
+    const diff = scoreOf(b) - scoreOf(a);
+    if (diff !== 0) return diff;
+    return timeOf(b) - timeOf(a);
+  });
 }
+
+/**
+ * 阶梯降级提示（对齐官方站 2026-09-18）
+ *
+ * 长关键词（「《利刃出鞘 3：醒来死去的男人》Wake Up Dead Man 4K」）会退到更宽的
+ * 核心名（「利刃出鞘 3」「游戏王」）才召回得到结果。这里明说一句「是按更宽的词
+ * 给的」，用户才不会以为搜错了或搜漏了。
+ *
+ * 判断依据与文案里的词**全部来自后端下发的 matchFallback**（精确命中为空串）：
+ * 前端不计算阶梯——分词词典 3.8MB 只部署在服务端（浏览器根本不需要），
+ * 前后端各算一套也迟早会漂移。
+ */
+const matchHint = computed(() => {
+  const keyword = submittedKw.value.trim();
+  if (keyword.length <= 1) return null;
+
+  const all = Object.values(merged.value || {}).flat() as MergedLink[];
+  if (all.length === 0) return null;
+
+  // 降级条目 = 后端标了 fallback 词的（字段缺失时按「精确」处理，静默不提示）
+  const degraded = all.filter(
+    (item) =>
+      typeof item?.matchFallback === "string" && item.matchFallback.length > 0
+  );
+  if (degraded.length === 0) return null;
+
+  // 用**最短**的那个降级词来解释（降得最狠的那个，如「游戏王」而不是「游戏王动画」）
+  const fallback = (degraded.map((item) => item.matchFallback) as string[]).sort(
+    (a, b) => a.length - b.length
+  )[0];
+
+  const exactCount = all.length - degraded.length;
+
+  return {
+    fallback,
+    text:
+      exactCount > 0
+        ? `另有 ${degraded.length} 条结果来自更宽的关键词「${fallback}」`
+        : `未找到「${keyword}」的精确资源，以下为「${fallback}」的匹配结果`,
+  };
+});
 
 // ===== 生命周期 =====
 
@@ -512,6 +596,25 @@ onMounted(async () => {
 /* ===== 结果区 ===== */
 .results-section {
   position: relative;
+}
+/* 阶梯降级提示条：轻量一行，不抢结果的视觉重心 */
+.match-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.match-hint__icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--text-tertiary);
 }
 .results-section--refreshing::before {
   content: "";

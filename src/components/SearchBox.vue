@@ -1,44 +1,28 @@
 <template>
   <section class="search">
-    <div class="search-box" :class="{ focused: isFocused, loading }">
-      <!-- 类别下拉：只搜该网盘的频道，搜前缩小范围提速 -->
-      <div ref="catWrapRef" class="cat-select-wrap" @click.self="catOpen = !catOpen">
-        <button
-          type="button"
-          class="cat-trigger"
-          :class="{ open: catOpen }"
-          aria-haspopup="listbox"
-          :aria-expanded="catOpen"
-          aria-label="按网盘类别搜索"
-          @click="catOpen = !catOpen">
-          {{ catLabel(cat) || "全部网盘" }}
-          <svg class="cat-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-            <path d="m6 9 6 6 6-6"></path>
-          </svg>
-        </button>
-        <div v-if="catOpen" class="cat-menu" role="listbox">
-          <button
-            type="button"
-            role="option"
-            :aria-selected="!cat"
-            :class="['cat-option', { active: !cat }]"
-            @click="pickCat('')">
-            全部网盘
-          </button>
-          <button
-            v-for="c in SEARCH_CATS"
-            :key="c.value"
-            type="button"
-            role="option"
-            :aria-selected="cat === c.value"
-            :class="['cat-option', { active: cat === c.value }]"
-            @click="pickCat(c.value)">
-            {{ c.label }}
-          </button>
-        </div>
-      </div>
-      <div class="cat-divider" aria-hidden="true"></div>
+    <!-- 网盘类别片选（对齐官方站 2026-11-13）：平铺展示替代原下拉框——下拉入口
+         点击率低，片选直接可见、单点即选；有关键词时点片选立即触发搜索。
+         全部网盘 = 空类别；片选行超宽时横向滚动（移动端不换行） -->
+    <div class="cat-chips" role="group" aria-label="按网盘类别搜索">
+      <button
+        type="button"
+        :class="['cat-chip', { active: !cat }]"
+        :aria-pressed="!cat"
+        @click="pickCat('')">
+        全部网盘
+      </button>
+      <button
+        v-for="c in SEARCH_CATS"
+        :key="c.value"
+        type="button"
+        :class="['cat-chip', { active: cat === c.value }]"
+        :aria-pressed="cat === c.value"
+        @click="pickCat(c.value)">
+        {{ c.label }}
+      </button>
+    </div>
 
+    <div class="search-box" :class="{ focused: isFocused, loading }">
       <input
         ref="inputEl"
         :value="modelValue"
@@ -152,28 +136,20 @@ const emit = defineEmits([
   "continue",
 ]);
 
-const catLabel = (value?: string) =>
-  SEARCH_CATS.find((c) => c.value === value)?.label ?? "";
-
 const isFocused = ref(false);
 const inputEl = ref<HTMLInputElement | null>(null);
 
-const catOpen = ref(false);
-const catWrapRef = ref<HTMLElement | null>(null);
-
+/** 片选类别（对齐官方站 2026-11-13）：有关键词时点片选立即搜索——单点即所见
+ * 即所得，不需要再按一次「搜索」；无关键词只切换选中态（等输入后正常搜索） */
 function pickCat(c: string) {
+  if (props.cat === c && !props.modelValue.trim()) return;
   emit("update:cat", c);
-  catOpen.value = false;
-}
-
-function onDocClick(e: MouseEvent) {
-  if (catOpen.value && catWrapRef.value && !catWrapRef.value.contains(e.target as Node)) {
-    catOpen.value = false;
+  if (props.modelValue.trim()) {
+    handleSearch();
   }
 }
 
 function onKeyDown(e: KeyboardEvent) {
-  if (e.key === "Escape" && catOpen.value) catOpen.value = false;
   // Cmd/Ctrl + K 聚焦搜索框
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
     e.preventDefault();
@@ -191,7 +167,6 @@ function handleSearch() {
 }
 
 onMounted(() => {
-  document.addEventListener("click", onDocClick);
   document.addEventListener("keydown", onKeyDown);
   // 仅桌面端自动聚焦，避免移动端抢焦点弹键盘
   if (window.matchMedia("(pointer: fine)").matches) {
@@ -200,7 +175,6 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
-  document.removeEventListener("click", onDocClick);
   document.removeEventListener("keydown", onKeyDown);
 });
 </script>
@@ -251,103 +225,55 @@ onBeforeUnmount(() => {
   }
 }
 
-/* 类别下拉 */
-.cat-select-wrap {
-  position: relative;
+/* 网盘类别片选（搜索框上方，2026-11-13 平铺版）：
+   单行横向排列，移动端超宽横向滚动（隐藏滚动条，滑动即见） */
+.cat-chips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.cat-chips::-webkit-scrollbar {
+  display: none;
+}
+.cat-chip {
   flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  align-self: stretch;
-  margin: calc(-1 * var(--sb-pad-y)) calc(-1 * var(--sb-gap)) calc(-1 * var(--sb-pad-y))
-    calc(-1 * var(--sb-pad-x));
-  padding: var(--sb-pad-y) var(--sb-pad-x);
-  border-radius: 17px 0 0 17px;
-  cursor: pointer;
-  transition: background-color var(--transition-fast);
-}
-.cat-select-wrap:hover {
-  background: var(--bg-active);
-}
-.cat-trigger {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  width: 88px;
-  padding: 0;
-  font-size: 15px;
+  padding: 7px 14px;
+  font-size: 14px;
   font-weight: 500;
   line-height: 1.2;
-  color: var(--text-primary);
-  background: transparent;
-  border: none;
+  color: var(--text-secondary);
+  background: var(--bg-glass);
+  border: 1px solid var(--border-light);
+  border-radius: 999px;
   cursor: pointer;
-  outline: none;
   white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-appearance: none;
+  transition: color var(--transition-fast), background-color var(--transition-fast),
+    border-color var(--transition-fast), transform var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
-.cat-trigger.open {
-  color: var(--primary);
-}
-.cat-chevron {
-  flex-shrink: 0;
-  color: var(--text-tertiary);
-  transition: transform var(--transition-fast);
-}
-.cat-trigger.open .cat-chevron {
-  transform: rotate(180deg);
-  color: var(--primary);
-}
-.cat-menu {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  z-index: 60;
-  width: 100%;
-  max-height: min(62vh, 480px);
-  overflow-y: auto;
-  padding: 6px 0;
-  background: var(--bg-glass-strong);
-  border: 1px solid var(--border-medium);
-  border-radius: 14px;
-  box-shadow: var(--shadow-xl);
-  animation: cat-pop-in 0.14s ease;
-  transform-origin: top left;
-}
-@keyframes cat-pop-in {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-.cat-option {
-  display: block;
-  width: 100%;
-  padding: 9px 14px;
-  font-size: 14px;
-  text-align: left;
+.cat-chip:hover {
   color: var(--text-primary);
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  transition: background-color var(--transition-fast), color var(--transition-fast);
+  border-color: var(--border-medium);
+  background: var(--bg-active, rgba(15, 118, 110, 0.08));
 }
-.cat-option:hover {
-  background: var(--bg-hover);
+.cat-chip:active {
+  transform: scale(0.95);
 }
-.cat-option.active {
-  color: var(--primary);
+.cat-chip:focus-visible {
+  box-shadow: 0 0 0 2px var(--primary);
+}
+.cat-chip.active {
+  color: #fff;
+  background: linear-gradient(135deg, var(--primary), #14b8a6);
+  border-color: transparent;
   font-weight: 600;
-  background: var(--bg-active);
-}
-.cat-divider {
-  width: 1px;
-  align-self: stretch;
-  margin: 4px 0;
-  background: var(--border-light);
+  box-shadow: 0 3px 10px rgba(15, 118, 110, 0.28);
 }
 
 .search-input {
