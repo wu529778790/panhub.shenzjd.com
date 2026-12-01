@@ -177,10 +177,11 @@
       <HotKeywordSection :on-search="quickSearch" />
     </section>
 
-    <!-- 网盘资源精选（对齐官方站 2026-09-22）：官方站后台维护的固定资源，
-         点开直接跳分享页由用户自己保存（不转存）。搜索时隐藏 -->
-    <section v-show="!searched" class="curated-wrap">
-      <CuratedResourceSection />
+    <!-- 今日更新（对齐官方站 2026-11-04）：全站唯一资源列表 = 自动采集产出 + 运营精选
+         （只当标签，不置顶），同页两个 tab 另有「网友转存」最近 24 小时的交付记录。
+         精选资源区块已随官方站一起下线，空列表整块不渲染 -->
+    <section v-show="!searched" class="daily-update-wrap">
+      <DailyUpdateSection />
     </section>
   </div>
 </template>
@@ -190,7 +191,7 @@ import { computed, onMounted, ref } from "vue";
 import SearchBox from "../components/SearchBox.vue";
 import ResultGroup from "../components/ResultGroup.vue";
 import HotKeywordSection from "../components/HotKeywordSection.vue";
-import CuratedResourceSection from "../components/CuratedResourceSection.vue";
+import DailyUpdateSection from "../components/DailyUpdateSection.vue";
 import { useTransfer } from "../composables/useTransfer";
 import { useSearch } from "../composables/useSearch";
 import { useHotKeywords } from "../composables/useHotKeywords";
