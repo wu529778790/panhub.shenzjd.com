@@ -44,8 +44,22 @@
       </KeepAlive>
     </main>
 
+    <!-- 页脚（对齐官方站 2026-11-30）：上一行链接、下一行唯一官方站点声明。
+         链接走 hash 路由（纯静态托管无需服务端回退），「每日更新」也是首页
+         唯一指向 #/daily 的内链入口 -->
     <footer class="site-footer">
-      <span class="footer-copy">PanHub · 聚合搜索，不存储任何文件</span>
+      <nav class="site-footer__row">
+        <a href="#/daily" class="footer-link">每日更新</a>
+        <span class="footer-sep" aria-hidden="true">·</span>
+        <a href="#/about" class="footer-link">关于</a>
+        <span class="footer-sep" aria-hidden="true">·</span>
+        <a href="#/privacy" class="footer-link">隐私政策</a>
+        <span class="footer-sep" aria-hidden="true">·</span>
+        <span class="footer-copy">© {{ year }} PanHub</span>
+      </nav>
+      <p class="site-footer__note">
+        请认准唯一官方站点 panhub.shenzjd.com，其他同名站点均非官方运营。
+      </p>
     </footer>
 
     <!-- 「获取」等待/复制弹窗（含积分不足看广告、限流、回退等全部状态） -->
@@ -66,6 +80,8 @@ import TransferStatusDialog from "./components/TransferStatusDialog.vue";
 import NoticeModal from "./components/NoticeModal.vue";
 import HomeView from "./views/HomeView.vue";
 import DailyView from "./views/DailyView.vue";
+import AboutView from "./views/AboutView.vue";
+import PrivacyView from "./views/PrivacyView.vue";
 import { useAnnouncement } from "./composables/useAnnouncement";
 import { useToast } from "./composables/useToast";
 import { useDarkMode } from "./composables/useDarkMode";
@@ -75,7 +91,11 @@ import { currentRoute } from "./router";
 const VIEWS = {
   home: HomeView,
   daily: DailyView,
+  about: AboutView,
+  privacy: PrivacyView,
 } as const;
+
+const year = new Date().getFullYear();
 
 const currentView = computed(
   () => VIEWS[currentRoute.value.name as keyof typeof VIEWS] || HomeView
@@ -310,11 +330,37 @@ onBeforeUnmount(() => {
 /* ===== 页脚 ===== */
 .site-footer {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 6px;
   padding: 18px 16px 28px;
   font-size: 13px;
   color: var(--text-tertiary);
+}
+.site-footer__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.site-footer__note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: center;
+  opacity: 0.85;
+}
+.footer-link {
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+.footer-link:hover {
+  color: var(--primary);
+}
+.footer-sep {
+  opacity: 0.5;
 }
 
 /* ===== Toast ===== */
