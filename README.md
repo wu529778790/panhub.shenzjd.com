@@ -85,6 +85,20 @@ docker run -d --name panhub.shenzjd.com -p 8080:80 ghcr.io/wu529778790/panhub.sh
 > 本地没有镜像时 `docker run` 会自动拉取，无需手动 build。每个 registry 都同时打
 > `latest` 与 `<commit sha>` 两个标签，想固定版本时用后者。
 
+**支持的架构**：`latest` / `<sha>` 都是多架构清单（manifest list），`docker run`
+会按机器自动选择，不用写 `--platform`：
+
+| 平台 | 典型设备 |
+|------|------|
+| `linux/amd64` | 绝大多数 x86 云服务器 / VPS、Intel 版 NAS、x86 软路由 |
+| `linux/arm64` | Apple Silicon（M 系列 Mac）、ARM 云服务器（AWS Graviton、Oracle Ampere、阿里云倚天等）、树莓派 3/4/5 的 64 位系统、ARM 版群晖 |
+| `linux/arm/v7` | 树莓派 32 位系统、玩客云 / 斐讯 N1 等 ARMv7 小主机、老 ARM NAS |
+
+> 早期版本只构建了 `linux/amd64`，ARM 机器拉取会报
+> `no matching manifest for linux/arm64/v8`（或 `linux/arm/v7`）。重新
+> `docker pull` 一次 `latest` 即可，本地若缓存了旧的同 tag 镜像也可用
+> `docker pull --platform linux/arm64 ...` 强制覆盖。
+
 **Fork 后自行发布**：GHCR 走内置 `GITHUB_TOKEN`，不用配置；Docker Hub 需要在
 仓库 **Settings → Secrets and variables → Actions** 里加两个 Secret：
 
@@ -95,6 +109,8 @@ docker run -d --name panhub.shenzjd.com -p 8080:80 ghcr.io/wu529778790/panhub.sh
 配好后推 `main` 即同时发布到两处，镜像名自动跟着 `DOCKERHUB_USERNAME` 走。
 
 - 两阶段构建：Node 20 编译产物 → `nginx:1.27-alpine` 托管，镜像里不含源码与 node_modules
+- 多架构：一次构建产出 `linux/amd64` / `linux/arm64` / `linux/arm/v7`，合成同一个清单；
+  构建阶段固定在构建机架构上跑（`$BUILDPLATFORM`），交叉构建不需要 QEMU 模拟
 - nginx 已配好 gzip、协商缓存（产物文件名固定不打 hash，no-cache + ETag 保证发版即生效）
   与 `try_files` 兜底，自带 `HEALTHCHECK`
 - 反代或端口映射随意（容器内监听 80），无需任何环境变量

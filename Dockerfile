@@ -1,5 +1,9 @@
+# syntax=docker/dockerfile:1
+
 # ---- 构建阶段：Node 20 编译纯静态产物 ----
-FROM node:20-alpine AS build
+# 产物是纯静态文件，与 CPU 架构无关，所以固定跑在构建机架构（amd64）上：
+# 交叉构建 arm64 / arm/v7 时不需要 QEMU 模拟，且所有架构共用同一份编译结果。
+FROM --platform=$BUILDPLATFORM node:20-alpine AS build
 WORKDIR /app
 
 # 先拷贝依赖清单再装依赖：源码变动不触发重装（层缓存）
@@ -10,6 +14,7 @@ COPY . .
 RUN npm run build
 
 # ---- 运行阶段：nginx 托管静态产物 ----
+# 按目标架构拉取（官方镜像提供 amd64 / arm64 / arm/v7），只有这一层与架构相关。
 FROM nginx:1.27-alpine
 
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf

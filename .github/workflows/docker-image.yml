@@ -51,10 +51,14 @@ jobs:
         uses: docker/setup-buildx-action@v3
 
       # GitHub Actions 缓存 Docker 构建层：npm ci / nginx 基础层不重复拉取
+      # 多架构：一次产出 amd64 / arm64 / armv7 三份镜像并合成同一个 manifest list，
+      # ARM 机器（Apple Silicon、ARM 云主机、树莓派等）docker run 时会自动选对应架构。
+      # 构建阶段已在 Dockerfile 里固定为 $BUILDPLATFORM，所以这里不需要 setup-qemu。
       - name: Build and push
         uses: docker/build-push-action@v6
         with:
           context: .
+          platforms: linux/amd64,linux/arm64,linux/arm/v7
           push: true
           tags: |
             ${{ env.GHCR_IMAGE }}:latest
