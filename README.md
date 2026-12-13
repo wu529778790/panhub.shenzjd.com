@@ -6,6 +6,7 @@
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fwu529778790%2Fpanhub.shenzjd.com)
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https%3A%2F%2Fgithub.com%2Fwu529778790%2Fpanhub.shenzjd.com)
+[![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/wu529778790/panhub.shenzjd.com)
 
 ## ✨ 核心特性
 
@@ -14,11 +15,10 @@
   桌面端出**资源二维码**（扫码转手机端保存），移动端地址点开即用
 - **访客可搜**：搜索不强制登录（匿名票据），登录卡点收敛到「获取」转存
 - **链接探活**：疑似失效弱提示（琥珀角标），真实转存给结论，不误拦
-- **今日更新**：首页聊天式消息流，展示官方账号最近转存并重新分享的资源；
-  独立页 `#/daily` 支持「最新 / 网友转存」两个榜单与滚动加载
+- **今日更新**：首页聊天式消息流，展示官方账号最近转存并重新分享的资源，滚动加载
 - **关于 / 隐私**：`#/about` 官方声明、`#/privacy` 数据处理说明
 - **零运维**：纯静态页面，构建产物丢到任意静态托管即可运行
-- **多端部署**：GitHub Pages（内置 CI）/ Cloudflare Pages / Vercel / Docker
+- **多端部署**：GitHub Pages（内置 CI）/ Cloudflare Workers / Vercel / Netlify / Docker
 
 ## 🧭 页面
 
@@ -28,40 +28,55 @@
 | 地址 | 页面 |
 |------|------|
 | `/` | 搜索入口（含今日更新消息流） |
-| `/#/daily` | 每日更新（`?tab=community` 直接打开网友转存榜） |
 | `/#/about` | 官方声明 |
 | `/#/privacy` | 隐私与数据处理说明 |
 
-hash 路由对搜索引擎不可见（`#/daily` 不是独立 URL），SEO 由官方站承担；
+hash 路由对搜索引擎不可见（`#/about` 不是独立 URL），SEO 由官方站承担；
 本工程启动时用 `src/seo.ts` 注入 canonical（自指当前部署）与 Organization /
 WebSite 结构化数据，地址取 `document.baseURI`，不写死域名。
 
 ## ⚡ 一键部署
 
-最快方式：点 README 顶部的 **Deploy with Vercel** / **Deploy to Cloudflare** 按钮，
-授权 GitHub 仓库后一路下一步即可（两平台都会自动识别 Vite 工程：
-构建命令 `npm run build`、输出目录 `dist`，无需任何配置）。
+构建产物是纯静态的 `dist/`，三条设计让它「放哪儿都能跑」：`base` 用相对路径
+（部署在 `/仓库名/` 子路径也正常）、hash 路由不需要服务端回退（刷新任何页面
+都不会 404）、产物文件名不打 hash（覆盖即生效）。
 
-### GitHub Pages（本仓库已内置自动部署）
+先按需求选平台：
 
-推送 `main` 即自动构建并发布，无需手动跑构建。Action 会尝试自动开启 Pages，
-若因仓库权限导致失败，手动开启一次即可：
+| 平台 | 部署方式 | 适合 |
+|------|---------|------|
+| GitHub Pages | fork 后推 `main` 自动发布（仓库内置 CI） | 零配置，有 GitHub 账号即可 |
+| Cloudflare Workers | 点顶部按钮一键部署（内置 `wrangler.jsonc`） | 免费额度大、想绑自己的域名 |
+| Vercel | 点顶部按钮一键部署 | 想快、需要预览部署 |
+| Netlify | 点顶部按钮一键部署 | 同上 |
+| Docker | 拉现成多架构镜像 | 自有 VPS / NAS / 软路由 |
+| 任意静态托管 | 本地 `npm run build` 后上传 `dist/` | 已有托管空间 |
 
-1. 打开仓库 **Settings → Pages**
-2. **Source** 选择 **GitHub Actions**
-3. 到 **Actions** 页等 `Deploy to GitHub Pages` 跑完，访问
-   `https://<用户名>.github.io/<仓库名>/`
+### GitHub Pages（零配置，仓库已内置自动部署）
 
-### 其他平台
+不用授权任何第三方平台，fork 或直接用本仓库即可：推到 `main` 就自动构建并发布。
+Action 会尝试自动开启 Pages，若因仓库权限导致失败，手动开一次：
 
-| 平台 | 设置 |
-|------|------|
-| Cloudflare | 点顶部按钮一键部署（仓库已内置 `wrangler.jsonc`）；或构建后 `npx wrangler deploy` |
-| Vercel | 点顶部按钮一键部署，或框架预设选 `Vite`、构建命令 `npm run build`、输出目录 `dist` |
-| Docker | 见下一节（CI 同时推 GHCR 与 Docker Hub，仓库已内置 Dockerfile） |
-| 任意静态托管 | 本地 `npm run build` 后，把 `dist/` 整个目录上传 |
+1. 打开仓库 **Settings → Pages**，**Source** 选 **GitHub Actions**
+2. 到 **Actions** 页等 `Deploy to GitHub Pages` 跑完
+3. 访问 `https://<用户名>.github.io/<仓库名>/`
 
-> 构建时 `base` 已设为相对路径，部署在子路径（如 `/仓库名/`）也能正常工作。
+> 项目站点部署在仓库子路径下，产物的相对路径已处理好，不需要改 `base`。
+
+### Cloudflare
+
+点顶部 **Deploy to Cloudflare** 按钮，授权后向导会克隆仓库并跑 `npm run build`
+（配置在 `wrangler.jsonc`，托管方式是 Workers 静态资产）。也可以在本地手动：
+
+```bash
+npm ci && npm run build
+npx wrangler deploy
+```
+
+### Vercel / Netlify
+
+点顶部对应按钮，授权后一路下一步即可，两者都能自动识别 Vite 工程、无需填配置。
+手动导入时选框架 `Vite`、构建命令 `npm run build`、输出目录 `dist`。
 
 ### Docker（镜像由 CI 同时发布到 GHCR 与 Docker Hub，push 到 `main` 即更新）
 
