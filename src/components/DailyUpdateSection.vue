@@ -18,10 +18,6 @@
         <span class="daily-hint__text">{{ hintMain }}</span>
         <span v-if="hintExtra" class="daily-hint__extra">· {{ hintExtra }}</span>
       </div>
-      <!-- 静态版保留「查看更多」入口：指向 #/daily 页（闭源版没有这个页，是两版差异之一） -->
-      <a href="#/daily" class="daily-head__more">
-        查看更多 <span aria-hidden="true">→</span>
-      </a>
     </div>
 
     <!-- 聊天式消息流（2026-11-05 用户拍板：照抄福利吧的「微信群分享」排版）：
@@ -432,21 +428,6 @@ onBeforeUnmount(teardownObserver);
   }
 }
 
-/* 「查看更多」入口（静态版独有：闭源版没有 #/daily 页） */
-.daily-head__more {
-  flex: none;
-  padding-bottom: 13px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--primary);
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.daily-head__more:hover {
-  text-decoration: underline;
-}
-
 /* 消息区内边距：左右留白比 tab 稍大，气泡不贴边 */
 .daily-body {
   padding: 2px 16px 6px;
@@ -494,10 +475,6 @@ onBeforeUnmount(teardownObserver);
   .daily-hint__dot {
     width: 5px;
     height: 5px;
-  }
-
-  .daily-head__more {
-    font-size: 12px;
   }
 
   .daily-body {

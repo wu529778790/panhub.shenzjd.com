@@ -3,7 +3,7 @@
  *
  * 为什么不用 vue-router：本工程是纯静态前台（`base: "./"`、产物丢到任意静态
  * 托管就能跑）。history 模式需要服务端把未知路径回退到 index.html——GitHub
- * Pages 做不到，用户一刷新 /daily 就是 404。hash 形式（#/daily）不需要任何
+ * Pages 做不到，用户一刷新 /about 就是 404。hash 形式（#/about）不需要任何
  * 服务端配合，也不影响相对路径资源（文档地址始终停在 index.html 上）。
  *
  * 代价：URL 带 #，搜索引擎抓不到独立页面（闭源官方站是 Nuxt 多页 + SSR）。
@@ -11,17 +11,18 @@
  *
  * 路由表：
  *   #/            首页（搜索）
- *   #/daily       每日更新
  *   #/about       官方声明
  *   #/privacy     隐私政策
+ *
+ * （2026-12-12 对齐闭源版：删除 #/daily 每日更新页，首页「今日更新」区块保留。）
  */
 import { readonly, ref } from "vue";
 
-export type RouteName = "home" | "daily" | "about" | "privacy";
+export type RouteName = "home" | "about" | "privacy";
 
 export interface RouteState {
   name: RouteName;
-  /** hash 内自带的查询串（如 #/daily?x=1） */
+  /** hash 内自带的查询串（如 #/?q=xxx） */
   query: URLSearchParams;
 }
 
@@ -31,11 +32,6 @@ const PAGE_META: Record<RouteName, { title: string; description: string }> = {
     title: "网盘搜索 - 百度网盘、夸克网盘、迅雷资源免费搜 · PanHub",
     description:
       "PanHub 盘搜·云盘搜索：10000000+ 网盘资源免费领，一站搜百度网盘、夸克网盘、迅雷、UC、移动云盘，找到即可复制分享链接免费保存，点开即用。",
-  },
-  daily: {
-    title: "每日更新 - 每天新增的网盘资源清单 · PanHub",
-    description:
-      "每天新增的网盘资源清单：影视、课程教程、资料合集、软件工具等，全部是本站账号已分享的有效链接，点开即可保存到自己的网盘。",
   },
   about: {
     title: "官方声明与站点说明 · PanHub",
@@ -54,7 +50,6 @@ export function parseHash(hash: string): RouteState {
   const qIndex = raw.indexOf("?");
   const path = (qIndex >= 0 ? raw.slice(0, qIndex) : raw).replace(/\/+$/, "");
   const query = new URLSearchParams(qIndex >= 0 ? raw.slice(qIndex + 1) : "");
-  if (path === "daily") return { name: "daily", query };
   if (path === "about") return { name: "about", query };
   if (path === "privacy") return { name: "privacy", query };
   return { name: "home", query };

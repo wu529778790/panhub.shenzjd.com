@@ -8,7 +8,7 @@
  * 子路径（GitHub Pages 的 /repo/），canonical 必须自指当前部署，指到官方域名
  * 等于把第三方部署的权重全送给官方站。
  *
- * hash 路由对搜索引擎不可见（#/daily 不算独立 URL），所以 canonical 恒为站点
+ * hash 路由对搜索引擎不可见（#/about 不算独立 URL），所以 canonical 恒为站点
  * 根地址——这与「搜索页由客户端渲染」是同一个取舍：SEO 由官方站承担。
  */
 const REPO_URL = "https://github.com/wu529778790/panhub";

@@ -45,12 +45,10 @@
     </main>
 
     <!-- 页脚（对齐官方站 2026-11-30）：上一行链接、下一行唯一官方站点声明。
-         链接走 hash 路由（纯静态托管无需服务端回退），「每日更新」也是首页
-         唯一指向 #/daily 的内链入口 -->
+         链接走 hash 路由（纯静态托管无需服务端回退）。
+         （2026-12-12 对齐闭源版：删除 #/daily 页，页脚「每日更新」入口一并去掉。） -->
     <footer class="site-footer">
       <nav class="site-footer__row">
-        <a href="#/daily" class="footer-link">每日更新</a>
-        <span class="footer-sep" aria-hidden="true">·</span>
         <a href="#/about" class="footer-link">关于</a>
         <span class="footer-sep" aria-hidden="true">·</span>
         <a href="#/privacy" class="footer-link">隐私政策</a>
@@ -79,7 +77,6 @@ import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from "vue"
 import TransferStatusDialog from "./components/TransferStatusDialog.vue";
 import NoticeModal from "./components/NoticeModal.vue";
 import HomeView from "./views/HomeView.vue";
-import DailyView from "./views/DailyView.vue";
 import AboutView from "./views/AboutView.vue";
 import PrivacyView from "./views/PrivacyView.vue";
 import { useAnnouncement } from "./composables/useAnnouncement";
@@ -90,7 +87,6 @@ import { currentRoute } from "./router";
 // ===== 视图切换（hash 路由，见 src/router.ts） =====
 const VIEWS = {
   home: HomeView,
-  daily: DailyView,
   about: AboutView,
   privacy: PrivacyView,
 } as const;
