@@ -3,32 +3,16 @@
     <div class="daily-page-head">
       <h1 class="daily-page-title">每日更新</h1>
       <p class="daily-page-desc">
-        <template v-if="tab === 'community'">
-          最近 24 小时大家点「获取」拿到的资源，按时间排，点开即可保存到自己的网盘。
-          都是本站账号已经分享出来的链接，随时可能失效，看到合适的先存。
-        </template>
-        <template v-else>
-          本站网盘的资源清单，共 {{ total }} 条：运营精选 + 每天自动采集转存，点开即可保存到自己的网盘。
-          想找表里没有的？用顶部搜索框搜全网。
-        </template>
+        本站网盘的资源清单，共 {{ total }} 条：运营精选 + 每天自动采集转存，点开即可保存到自己的网盘。
+        想找表里没有的？用顶部搜索框搜全网。
       </p>
     </div>
 
-    <!-- 主栏白卡：tab + 聊天式消息流（福利吧同款层次：白卡上浮白气泡） -->
+    <!-- 主栏白卡：标题 + 聊天式消息流（福利吧同款层次：白卡上浮白气泡） -->
     <div class="daily-panel">
-      <!-- 双 tab：今日更新（自动采集）/ 网友转存（最近 24 小时交付记录） -->
-      <div class="daily-tabs" role="tablist" aria-label="资源列表切换">
-        <button
-          v-for="t in TABS"
-          :key="t.key"
-          type="button"
-          role="tab"
-          :aria-selected="tab === t.key"
-          :class="['daily-tab', { 'daily-tab--on': tab === t.key }]"
-          @click="switchTab(t.key)"
-        >
-          {{ t.label }}
-        </button>
+      <!-- 2026-12-12 对齐闭源版：去掉「网友转存」tab，只保留自动采集 -->
+      <div class="daily-tabs">
+        <span class="daily-tab daily-tab--on">今日更新</span>
       </div>
 
       <!-- 消息流：一条**消息** = 头像 + 昵称 + 气泡；有配图的先发图消息。
@@ -37,9 +21,6 @@
       <div v-else class="daily-empty">
         <template v-if="loading">正在加载…</template>
         <template v-else-if="failed">列表加载失败了，刷新页面再试一次</template>
-        <template v-else-if="tab === 'community'">
-          最近 24 小时还没有人转存，用顶部搜索框搜一搜，点「获取」就会出现在这里
-        </template>
         <template v-else>还没有更新，等下一班采集（每天 2 点 / 14 点）</template>
       </div>
 
@@ -51,7 +32,7 @@
 
     <!-- 完整表格：资源合集页下线后，表格版挪到夸克网盘承载，
          本地不再随仓库分发 xlsx（省仓库体积，也不怕表格改版要重新发版） -->
-    <div v-if="tab === 'auto'" class="daily-extra">
+    <div class="daily-extra">
       想离线翻表格？
       <a href="https://pan.quark.cn/s/82541cdbf13f" target="_blank" rel="noopener noreferrer">
         下载完整表格版（Excel · 夸克网盘）
@@ -63,7 +44,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { API_BASE } from "../config";
-import { currentRoute } from "../router";
 import DailyChatFeed from "../components/DailyChatFeed.vue";
 import type { DailyFeedItem } from "../types/daily";
 
@@ -85,26 +65,8 @@ interface DailyPayload {
 /** 单次拉取上限（服务端 cap 200） */
 const FETCH_LIMIT = 200;
 
-type TabKey = "auto" | "community";
-
-/** 两个 tab：自动采集 / 网友转存（最近 24 小时交付记录） */
-const TABS: { key: TabKey; label: string }[] = [
-  { key: "auto", label: "今日更新" },
-  { key: "community", label: "网友转存" },
-];
-
-/**
- * 初始 tab 从 hash 查询取：首页「查看更多」在网友转存下会带 ?tab=community 过来，
- * 落地即是同一个 tab，不会让用户再点一次。
- */
-const tab = ref<TabKey>(
-  currentRoute.value.query.get("tab") === "community" ? "community" : "auto"
-);
-
-const ENDPOINT: Record<TabKey, string> = {
-  auto: "/daily-resources",
-  community: "/community-shares",
-};
+/** 2026-12-12 对齐闭源版：去掉「网友转存」tab，只保留自动采集流水线 */
+const ENDPOINT = "/daily-resources";
 
 const items = ref<DailyFeedItem[]>([]);
 const hasMore = ref(false);
@@ -123,7 +85,7 @@ async function fetchPage(offset: number, limitMs = 2000): Promise<DailyPayload |
   const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), limitMs));
   // 接口是 { code, message, data:{items,hasMore} } 信封，必须拆一层——
   // 直接把信封当 payload 用会让 items 永远 undefined（页面永远空）
-  const task = fetch(`${API_BASE}${ENDPOINT[tab.value]}?limit=${FETCH_LIMIT}&offset=${offset}`)
+  const task = fetch(`${API_BASE}${ENDPOINT}?limit=${FETCH_LIMIT}&offset=${offset}`)
     .then((res) => res.json() as Promise<DailyEnvelope>)
     .then((res) => (res?.code === 0 && res.data ? res.data : null))
     .catch(() => null);
@@ -201,28 +163,6 @@ async function loadMore() {
 }
 
 const total = computed(() => items.value.length);
-
-/** 切 tab：重新拉第一页（列表不做分类/关键词筛选，直接整表重拉） */
-async function switchTab(next: TabKey) {
-  if (tab.value === next) return;
-  tab.value = next;
-  items.value = [];
-  hasMore.value = false;
-  loading.value = true;
-  failed.value = false;
-  try {
-    // 切 tab 是用户主动操作，允许等久一点（2s 熔断会把慢网用户直接晾成空态）
-    const nextPage = await fetchPage(0, 8000);
-    failed.value = !nextPage;
-    if (nextPage?.items?.length) {
-      items.value = nextPage.items;
-      hasMore.value = !!nextPage.hasMore;
-    }
-  } finally {
-    loading.value = false;
-  }
-  fillViewport();
-}
 
 /** 按消息合并：一条 TG 帖子的多条资源共用一条消息（messageId 为空=精选，单独一条） */
 const groups = computed<{ key: string; items: DailyFeedItem[] }[]>(() => {

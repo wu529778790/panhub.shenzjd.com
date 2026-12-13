@@ -11,7 +11,7 @@
  *
  * 路由表：
  *   #/            首页（搜索）
- *   #/daily       每日更新（?tab=community 直达网友转存）
+ *   #/daily       每日更新
  *   #/about       官方声明
  *   #/privacy     隐私政策
  */
@@ -21,7 +21,7 @@ export type RouteName = "home" | "daily" | "about" | "privacy";
 
 export interface RouteState {
   name: RouteName;
-  /** hash 内自带的查询串（如 #/daily?tab=community） */
+  /** hash 内自带的查询串（如 #/daily?x=1） */
   query: URLSearchParams;
 }
 
