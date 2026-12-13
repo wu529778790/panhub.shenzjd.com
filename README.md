@@ -4,13 +4,16 @@
 
 **在线体验**：<https://panhub.shenzjd.com>
 
+**PanHub 是搜索工具，不是资源站**：不存储、不上传、不分发任何文件，
+展示的链接全部来自网上公开索引，点开即跳转到对应网盘的官方页面。
+
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fwu529778790%2Fpanhub.shenzjd.com)
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https%3A%2F%2Fgithub.com%2Fwu529778790%2Fpanhub.shenzjd.com)
 [![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/wu529778790/panhub.shenzjd.com)
 
 ## 为什么是 PanHub
 
-别的站让你「看资源」，PanHub 让你「拿到资源」。
+别的站让你翻列表，PanHub 让你搜到就能存。
 
 - **一次搜索，十个网盘**：聚合频道与第三方索引，自动去重排序，一个关键词搜完
 - **结果直接可用**：点「获取」秒换一条新鲜分享链接，各家口令自动拼好；桌面端
@@ -20,6 +23,14 @@
 - **每天都有新的**：首页「今日更新」实时滚动官方账号最近转存分享的资源
 
 **支持**：阿里云盘 / 夸克 / 百度网盘 / 115 / 迅雷 / UC / 天翼云盘 / 123 网盘 / 移动云盘 / 磁力
+
+## 我们只是搜索工具
+
+PanHub 不生产、不存储、不托管、不传播任何内容。这里出现的每一条链接，都是像
+搜索引擎一样从网上**公开渠道**（公开频道、公开索引站）检索到的分享链接，内容和
+版权归各自源站所有；点开即进入对应网盘的官方页面，是否保存由你和网盘平台决定。
+
+已知涉及侵权投诉的资源会被拦截，不会出现在搜索结果和今日更新里。
 
 ## 一键部署
 
@@ -69,8 +80,9 @@ docker run -d --name panhub -p 8080:80 wu529778790/panhub.shenzjd.com:latest
 
 ## 免责声明
 
-- 不存储、不传播任何受版权保护的内容；资源链接均来自公开网络
-- 请遵守当地法律法规与平台使用条款；侵权问题请联系源站处理
+- PanHub 是搜索工具，不存储、不上传、不分发任何文件，不对第三方内容负责
+- 所有结果均来自网上公开渠道，版权归原权利人；请遵守当地法律与各网盘平台条款
+- 如认为某条结果侵犯权益，请联系源站，或在本仓库提交 issue，我们会核实处理
 
 ## 开源协议
 
