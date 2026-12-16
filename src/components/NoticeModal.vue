@@ -49,6 +49,7 @@
  */
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import { apiGet } from "../api/client";
+import { safeUrl } from "../utils/safeUrl";
 
 const DISMISS_KEY_PREFIX = "panhub:notice-popup-dismissed:v";
 /** 稍作延迟，避免首屏打开时立刻被弹窗抢焦点 */
@@ -84,9 +85,9 @@ onMounted(async () => {
 
   title.value = data.title || "";
   text.value = data.text || "";
-  imageUrl.value = data.imageUrl || "";
+  imageUrl.value = safeUrl(data.imageUrl);
   imageHint.value = data.imageHint || "";
-  link.value = data.link || "";
+  link.value = safeUrl(data.link);
   buttonText.value = data.buttonText || "我知道了";
   currentVersion.value = Number(data.version) || 0;
 

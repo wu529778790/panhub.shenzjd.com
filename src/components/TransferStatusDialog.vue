@@ -86,7 +86,7 @@
               <a
                 v-if="!isDesktop"
                 class="tsd-meta-link"
-                :href="qrUrlText"
+                :href="safeUrl(qrUrlText) || undefined"
                 target="_blank"
                 rel="noopener noreferrer">{{ qrUrlText }}</a>
               <span v-else class="tsd-meta-link">{{ qrUrlText }}</span>
@@ -148,6 +148,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { appNameOf, buildShareQrUrl } from "../utils/shareText";
+import { safeUrl } from "../utils/safeUrl";
 import { renderQrDataUrl } from "../utils/qrcodeImage";
 import { useTransferDialog } from "../composables/useTransfer";
 

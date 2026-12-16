@@ -66,7 +66,7 @@
             <a
               class="bub-title"
               :class="{ 'bub-title--lead': items.length === 1 }"
-              :href="g.items[0].shareUrl"
+              :href="safeUrl(g.items[0].shareUrl) || undefined"
               target="_blank"
               rel="noopener noreferrer"
             >{{ g.name }}</a>
@@ -86,7 +86,7 @@
               />
               <span class="bub-plat">{{ nameOf(it) }}：</span><a
                 class="bub-url"
-                :href="it.shareUrl"
+                :href="safeUrl(it.shareUrl) || undefined"
                 target="_blank"
                 rel="noopener noreferrer"
               >{{ it.shareUrl }}</a><span
@@ -119,6 +119,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { API_BASE } from "../config";
+import { safeUrl } from "../utils/safeUrl";
 import { PLATFORM_INFO } from "../config/platforms";
 import { dailyChannelMeta } from "../config/dailyChannels";
 import {

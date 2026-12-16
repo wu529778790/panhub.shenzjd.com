@@ -4,6 +4,7 @@
  */
 import { ref } from "vue";
 import { apiGet } from "../api/client";
+import { safeUrl } from "../utils/safeUrl";
 
 export interface AnnouncementItem {
   id: string;
@@ -35,7 +36,10 @@ export function useAnnouncement() {
     } catch {}
     if (!data) return;
 
-    items.value = data.items;
+    items.value = data.items.map((it) => ({
+      ...it,
+      link: safeUrl(it.link) || undefined,
+    }));
     version.value = data.version;
     try {
       if (localStorage.getItem(`${DISMISS_KEY_PREFIX}${data.version}`)) return;
