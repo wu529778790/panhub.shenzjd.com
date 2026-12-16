@@ -15,7 +15,7 @@ export const PLATFORM_INFO: Record<string, PlatformInfo> = {
   "123": { name: "123网盘", color: "#10b981", icon: "./icons/123.png" },
   mobile: { name: "移动云盘", color: "#0ea5e9", icon: "./icons/mobile.png" },
   others: { name: "其他网盘", color: "#6b7280", icon: "./icons/others.png" },
-  magnet: { name: "磁力链接", color: "#22c55e", icon: "./icons/magnet.png" },
+  magnet: { name: "磁力链接", color: "#22c55e", icon: "./icons/magnet.svg" },
   gutenberg: {
     name: "古登堡计划",
     color: "#8b6f47",

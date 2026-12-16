@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+  <!-- 磁力：U 形磁铁（白色主体 + 琥珀色两极，适配平台色底） -->
+  <path d="M18 16v22a14 14 0 0 0 28 0V16" stroke="#ffffff" stroke-width="10" stroke-linecap="butt"/>
+  <path d="M18 16v8M46 16v8" stroke="#fde68a" stroke-width="10" stroke-linecap="butt"/>
+</svg>
