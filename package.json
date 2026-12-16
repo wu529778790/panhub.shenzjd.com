@@ -12,7 +12,6 @@
   },
   "dependencies": {
     "qrcode-generator": "^2.0.4",
-    "TagCloud": "^2.5.0",
     "vue": "^3.5.18"
   },
   "devDependencies": {
