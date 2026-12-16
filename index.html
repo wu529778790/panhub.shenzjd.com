@@ -26,7 +26,13 @@
       property="og:description"
       content="PanHub 盘搜·云盘搜索：10000000+ 网盘资源免费领，一站搜百度网盘、夸克网盘、迅雷、UC、移动云盘，找到即可复制分享链接免费保存，点开即用。"
     />
-    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <!-- 社交分享配图：相对路径随 base 一起生效（部分抓取器要求绝对地址，
+         官方部署可自行替换为 https://panhub.shenzjd.com/og.png） -->
+    <meta property="og:image" content="./og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:image" content="./og.png" />
     <!-- 站点图标 / PWA manifest 统一使用本地 logo（2026-09-24 起官方站也改为同源
          加载：少一次第三方 DNS+TLS 握手；SVG 自带圆角，无需额外处理） -->
     <link rel="icon" type="image/svg+xml" href="./icons/logo.svg" />
