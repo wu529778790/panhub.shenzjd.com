@@ -11,7 +11,7 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY . .
-RUN npm run build
+RUN npm run typecheck && npm run build
 
 # ---- 运行阶段：nginx 托管静态产物 ----
 # 按目标架构拉取（官方镜像提供 amd64 / arm64 / arm/v7），只有这一层与架构相关。
