@@ -46,23 +46,44 @@
           "https://unpkg.com/wx-auth-sdk@^1.2.44/dist/wx-auth.umd.js",
           "https://cdn.jsdelivr.net/npm/wx-auth-sdk@1/dist/wx-auth.umd.js",
         ];
-        var NAVBAR_URL =
-          "https://unpkg.com/@wu529778790/site-navbar@latest/dist/site-navbar.wc.js";
+        // 固定版本（不写 @latest）：@latest 是可变产物，无法复现构建，也有供应链风险
+        var NAVBAR_URLS = [
+          "https://unpkg.com/@wu529778790/site-navbar@0.1.25/dist/site-navbar.wc.js",
+          "https://cdn.jsdelivr.net/npm/@wu529778790/site-navbar@0.1.25/dist/site-navbar.wc.js",
+        ];
+        var SDK_SCRIPT_ID = "wx-auth-sdk-umd";
         var PER_ATTEMPT_TIMEOUT_MS = 6000;
-        function loadNavbar() {
+        function loadNavbar(i) {
+          if (i >= NAVBAR_URLS.length) {
+            console.warn("[site-navbar] 所有 CDN 均加载失败，顶部导航不可用，页面其余功能不受影响");
+            return;
+          }
           var s = document.createElement("script");
-          s.src = NAVBAR_URL;
+          s.src = NAVBAR_URLS[i];
+          var settled = false;
+          var timer = setTimeout(settle, PER_ATTEMPT_TIMEOUT_MS);
+          function settle() {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            s.remove();
+            loadNavbar(i + 1);
+          }
+          s.onload = settle;
+          s.onerror = settle;
           document.head.appendChild(s);
         }
         function tryCdn(i) {
-          if (window.WxAuth) return loadNavbar();
+          if (window.WxAuth) return loadNavbar(0);
           if (i >= SDK_URLS.length) {
             console.warn(
               "[wx-auth] 所有 CDN 均加载失败，认证与头像登录不可用，页面其余功能不受影响"
             );
-            return loadNavbar();
+            return loadNavbar(0);
           }
           var s = document.createElement("script");
+          // 与应用内 resolveWxAuth 共用 id：避免慢网 1.5s 后它认不出「已插入」而重复插一份
+          s.id = SDK_SCRIPT_ID;
           s.src = SDK_URLS[i];
           var settled = false;
           var timer = setTimeout(settle, PER_ATTEMPT_TIMEOUT_MS);
@@ -70,6 +91,7 @@
             if (settled) return;
             settled = true;
             clearTimeout(timer);
+            if (window.WxAuth) return loadNavbar(0);
             s.remove();
             tryCdn(i + 1);
           }
