@@ -16,14 +16,6 @@
 import { ref, watch } from "vue";
 import { WX_AUTH_API_BASE, WX_AUTH_SDK_URLS } from "../config";
 
-export interface WxAuthUser {
-  openid?: string;
-  type?: string;
-  nickname?: string;
-  avatar?: string;
-  [key: string]: any;
-}
-
 /** wx-auth-sdk UMD 暴露的全局单例接口（只列本工程用到的） */
 export interface WxAuthSDK {
   init(options?: Record<string, any>): void;
@@ -61,7 +53,7 @@ let sdkPromise: Promise<WxAuthSDK> | null = null;
  * 依次尝试 unpkg → jsdelivr，单个源 6s 无响应切下一个）。
  * 加载失败抛出异常，调用方决定降级行为，下次调用可重试。
  */
-export function resolveWxAuth(timeoutMs = 10000): Promise<WxAuthSDK> {
+function resolveWxAuth(timeoutMs = 10000): Promise<WxAuthSDK> {
   if (sdkPromise) return sdkPromise;
   sdkPromise = new Promise<WxAuthSDK>((resolve, reject) => {
     const startedAt = Date.now();
@@ -149,61 +141,31 @@ export function getToken(): string | null {
   return match && match[1] ? decodeURIComponent(match[1]) : null;
 }
 
-/** 是否已登录（本地判断，权威校验在服务端） */
-export function hasToken(): boolean {
-  return !!getToken();
-}
-
 // ===== 认证状态（模块级单例，跨组件共享） =====
 
-export const isVerified = ref(false);
-export const isReady = ref(false);
-
-let silentSettled = false;
-let silentPromise: Promise<void> = Promise.resolve();
+const isVerified = ref(false);
 
 /**
  * 应用启动时调用一次：初始化 SDK 并做静默登录态校验。
  * Cookie 有效 → onVerified → isVerified = true（后续搜索零打扰）。
  */
 export function initAuth(): void {
-  silentPromise = new Promise<void>((resolveSettled) => {
-    let done = false;
-    const settle = () => {
-      if (done) return;
-      done = true;
-      silentSettled = true;
-      isReady.value = true;
-      resolveSettled();
-    };
-    // 兜底：silentCheck 失败时不会触发任何回调，避免调用方永久挂起
-    const failTimer = setTimeout(settle, 5000);
-
-    resolveWxAuth()
-      .then((WxAuth) => {
-        WxAuth.init({
-          apiBase: WX_AUTH_API_BASE,
-          // silent: 只做 Cookie 静默校验，不自动弹窗（弹窗时机由 checkSearchAuth 控制）
-          silent: true,
-          // required: 弹窗不可关闭、遮罩不可点穿，必须完成验证
-          required: true,
-          onVerified: () => {
-            if (!isVerified.value) isVerified.value = true;
-            clearTimeout(failTimer);
-            settle();
-          },
-          onError: () => {
-            clearTimeout(failTimer);
-            settle();
-          },
-        });
-      })
-      .catch((err) => {
-        console.warn("[auth] wx-auth-sdk 加载失败，跳过静默校验", err);
-        clearTimeout(failTimer);
-        settle();
+  resolveWxAuth()
+    .then((WxAuth) => {
+      WxAuth.init({
+        apiBase: WX_AUTH_API_BASE,
+        // silent: 只做 Cookie 静默校验，不自动弹窗（弹窗时机由 forceVerify 控制）
+        silent: true,
+        // required: 弹窗不可关闭、遮罩不可点穿，必须完成验证
+        required: true,
+        onVerified: () => {
+          isVerified.value = true;
+        },
       });
-  });
+    })
+    .catch((err) => {
+      console.warn("[auth] wx-auth-sdk 加载失败，跳过静默校验", err);
+    });
 }
 
 /** 等待 isVerified 置位（登录完成信号） */
@@ -236,37 +198,6 @@ async function promptLogin(): Promise<boolean> {
   void WxAuth.showAuthModal();
   await waitForVerified();
   return isVerified.value;
-}
-
-/**
- * 每次搜索前调用：
- * - 本地无 Cookie → 必然是未登录，直接弹窗（不等 SDK 静默校验，避免首搜白等）
- * - 有 Cookie → 等静默校验收敛；有效则静默放行，无效则弹窗
- *
- * 补充（顶部导航接入后）：用户可能是刚在 site-navbar 的头像入口登录的，
- * 此时 Cookie 已有、但页面加载期的静默校验早已跑完（isVerified 仍为 false）。
- * 这种情况下主动再校验一次，避免「明明已登录，点搜索又弹一遍窗」。
- */
-export async function checkSearchAuth(): Promise<boolean> {
-  if (!silentSettled) await silentPromise;
-  if (isVerified.value) return true;
-
-  if (hasToken()) {
-    const WxAuth = await resolveWxAuth().catch(() => null);
-    if (WxAuth) {
-      try {
-        const ok = await WxAuth.silentCheck();
-        if (ok || isVerified.value) {
-          isVerified.value = true;
-          return true;
-        }
-      } catch {
-        // 校验异常（网络抖动等）→ 落到下方弹窗，由用户手动确认
-      }
-    }
-  }
-
-  return promptLogin();
 }
 
 /** 服务端返回 401 时调用：本地登录态已失效，强制重新验证 */
