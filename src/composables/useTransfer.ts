@@ -20,6 +20,7 @@ import { computed, ref } from "vue";
 import { ApiError, apiPost } from "../api/client";
 import { getAnonTicketSafe } from "../api/auth";
 import { buildShareText, driverOf } from "../utils/shareText";
+import { useToast } from "./useToast";
 
 export type TransferStatus = "idle" | "loading" | "done" | "dead";
 
@@ -77,9 +78,6 @@ function rememberDelivery(key: string, data: any, url: string): void {
 
 /** key → 失效原因（dead 后再点直接展示） */
 const deadMsgCache = ref<Record<string, string>>({});
-/** 底部 toast（限流/忙等轻提示） */
-const toast = ref("");
-let toastTimer: ReturnType<typeof setTimeout> | null = null;
 
 /** 全局在跑的「获取」动作数：>0 时禁止再发起新的获取 */
 const busyCount = ref(0);
@@ -154,12 +152,10 @@ export function useTransfer(onAuthRequired?: () => Promise<boolean> | boolean) {
   // 模块级注册（后注册覆盖前者；ResultGroup 等无参调用不覆盖）
   if (onAuthRequired) authRequiredHandler = onAuthRequired;
 
+  // 轻提示统一走全站 Toast（App.vue 渲染），不再维护一份没人渲染的局部 toast
+  const { showToast: pushToast } = useToast();
   function showToast(msg: string) {
-    toast.value = msg;
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      toast.value = "";
-    }, 4000);
+    pushToast(msg, "info", 4000);
   }
 
   function statusOf(key?: string): TransferStatus {
@@ -355,8 +351,6 @@ export function useTransfer(onAuthRequired?: () => Promise<boolean> | boolean) {
   }
 
   return {
-    statusMap,
-    toast,
     statusOf,
     requestTransfer,
     anyBusy,
