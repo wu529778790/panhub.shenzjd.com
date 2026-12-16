@@ -24,8 +24,10 @@
         <div class="resource-content">
           <!-- 所有条目统一渲染为可点击文本——点标题即「获取」，不再暴露 <a href> 直链。
                此前仅已接入转存的盘型剥离了 url，其余盘型仍是外链，用户点标题直接跳转
-               原分享链接，绕过「获取」流程。统一后无任何直跳路径。 -->
-          <span
+               原分享链接，绕过「获取」流程。统一后无任何直跳路径。
+               用 <button> 而非 <span>：键盘 Tab 可达、回车/空格可触发，屏幕阅读器可识别 -->
+          <button
+            type="button"
             class="resource-link"
             :class="{ 'resource-link--suspect': linkStatus(r) === 'bad' }"
             :title="
@@ -35,7 +37,7 @@
             "
             @click="handleGet(r)">
             <span class="link-text">{{ r.note || "网盘资源" }}</span>
-          </span>
+          </button>
 
           <div class="resource-meta">
             <div class="meta-tags">
@@ -356,11 +358,18 @@ function formatDate(d?: string) {
   display: flex;
   align-items: center;
   gap: 6px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  text-align: left;
   text-decoration: none;
   color: var(--primary);
   font-weight: 600;
   font-size: 14px;
   line-height: 1.4;
+  cursor: pointer;
   word-break: break-word;
   overflow-wrap: anywhere;
   transition: color var(--transition-fast), gap var(--transition-fast);
@@ -424,9 +433,11 @@ function formatDate(d?: string) {
   border-color: rgba(16, 185, 129, 0.2);
   color: var(--success);
 }
-/* 统一为可点文本入口后，标题即「获取」按钮 */
-.resource-link {
-  cursor: pointer;
+/* 统一为可点文本入口后，标题即「获取」按钮（button 已带 cursor: pointer） */
+.resource-link:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 /* 头部展开（可选，由 canToggleCollapse 控制） */
