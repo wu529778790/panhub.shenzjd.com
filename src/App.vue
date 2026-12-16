@@ -36,8 +36,8 @@
       <button class="announce-bar__close" type="button" aria-label="关闭公告" title="关闭" @click="dismissAnnouncement">✕</button>
     </div>
 
-    <!-- 主内容区：hash 路由切换视图。KeepAlive 只缓存首页——搜索状态不因去
-         「每日更新」再回来而丢失；独立页面每次进入都重新拉最新数据 -->
+    <!-- 主内容区：hash 路由切换视图。KeepAlive 只缓存首页——搜索状态不因切到
+         关于/隐私页再回来而丢失；独立页面每次进入都重新渲染 -->
     <main class="main">
       <KeepAlive include="HomeView">
         <component :is="currentView" />

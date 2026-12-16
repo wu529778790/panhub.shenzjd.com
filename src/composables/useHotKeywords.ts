@@ -3,7 +3,7 @@
  *
  * 用途（两处共用本单例，只发一次 GET /api/hot-keywords）：
  *  1. 首页下方「推荐关键词快搜」区块（`components/HotKeywordSection.vue`）；
- *  2. 搜索**无结果**时空状态的推荐词 chip（`App.vue`）。
+ *  2. 搜索**无结果**时空状态的推荐词 chip（`views/HomeView.vue`）。
  *
  * 第 2 处此前吃的是 `/api/hot-searches`（真实搜索日志统计出来的「昨日热搜」），
  * 官方站 2026-09-23 改成本词表并下线了热搜端点：统计热搜有三个毛病——① 不可控

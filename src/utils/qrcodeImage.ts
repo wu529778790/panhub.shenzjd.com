@@ -3,8 +3,7 @@
  *
  * 用 qrcode-generator（零依赖、不依赖 canvas）在浏览器现场出码，不经过任何
  * 后端或第三方图片服务，因此没有额外请求、也没有外链可用性问题。
- *
- * 只在「PC 弹窗要展示资源码」时才动态 import，不进入首屏 bundle。
+ * 产物整体打成单文件（vite inlineDynamicImports），运行时按需加载。
  *
  * 输出 SVG 的 data URL（矢量）：全屏放大后依然锐利，屏幕扫码不糊；走
  * <img src> 而非 v-html，避免把第三方库生成的标记直接塞进 DOM。

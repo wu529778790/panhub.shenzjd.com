@@ -30,21 +30,6 @@ export interface MergedLink {
 /** 按网盘类型分组的结果集 */
 export type MergedLinks = Record<string, MergedLink[]>;
 
-/** 后端统一响应信封 */
-export interface GenericResponse<T> {
-  code: number;
-  message: string;
-  data: T;
-}
-
-export interface SearchResponse {
-  merged_by_type?: MergedLinks;
-  results?: any[];
-  items?: any[];
-  list?: any[];
-  [key: string]: any;
-}
-
 /** 平台展示信息（图标位于 public/icons/） */
 export interface PlatformInfo {
   name: string;

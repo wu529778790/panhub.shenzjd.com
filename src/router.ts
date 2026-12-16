@@ -18,9 +18,9 @@
  */
 import { readonly, ref } from "vue";
 
-export type RouteName = "home" | "about" | "privacy";
+type RouteName = "home" | "about" | "privacy";
 
-export interface RouteState {
+interface RouteState {
   name: RouteName;
   /** hash 内自带的查询串（如 #/?q=xxx） */
   query: URLSearchParams;
@@ -45,7 +45,7 @@ const PAGE_META: Record<RouteName, { title: string; description: string }> = {
 };
 
 /** 解析 location.hash → 路由状态；未知路径一律回首页（不出现空白页） */
-export function parseHash(hash: string): RouteState {
+function parseHash(hash: string): RouteState {
   const raw = String(hash || "").replace(/^#\/?/, "");
   const qIndex = raw.indexOf("?");
   const path = (qIndex >= 0 ? raw.slice(0, qIndex) : raw).replace(/\/+$/, "");
@@ -61,15 +61,6 @@ const state = ref<RouteState>(
 
 /** 当前路由（只读；组件里直接用即可） */
 export const currentRoute = readonly(state);
-
-/** 路由跳转：拼 hash 交给浏览器，由 hashchange 统一驱动视图 */
-export function navigate(name: RouteName, query?: Record<string, string>): void {
-  const qs = new URLSearchParams(query || {}).toString();
-  const path = name === "home" ? "" : `/${name}`;
-  const next = `#${path}${qs ? `?${qs}` : ""}`;
-  if (window.location.hash === next) return;
-  window.location.hash = next;
-}
 
 /** 更新 document.title 与 meta description（SPA 没有服务端渲染，只能运行时改） */
 function applyPageMeta(name: RouteName): void {

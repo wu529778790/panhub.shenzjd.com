@@ -32,19 +32,3 @@ export function formatDayLabel(ts: number): string {
   const thisYear = new Date(dayStartOf(Date.now()) + BEIJING_OFFSET).getUTCFullYear();
   return d.getUTCFullYear() === thisYear ? md : `${d.getUTCFullYear()}年${md}`;
 }
-
-/**
- * 消息时间：微信式绝对时间「11月4日 09:40」（跨年补年份）。
- *
- * 不用「今天/昨天」相对时间：精选等置顶项常驻，相对时间会让整列看起来
- * 「永远是今天」，反而弱化了「天天在更新」的观感。
- */
-export function formatMsgTime(ts: number): string {
-  if (!ts) return "";
-
-  const d = new Date(ts + BEIJING_OFFSET);
-  const hm = `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
-  const md = `${d.getUTCMonth() + 1}月${d.getUTCDate()}日`;
-  const thisYear = new Date(dayStartOf(Date.now()) + BEIJING_OFFSET).getUTCFullYear();
-  return d.getUTCFullYear() === thisYear ? `${md} ${hm}` : `${d.getUTCFullYear()}年${md} ${hm}`;
-}

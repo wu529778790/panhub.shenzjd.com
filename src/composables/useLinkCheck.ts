@@ -81,7 +81,6 @@ function createStore() {
   const RETRY_DELAY_MS = 60_000;
   const MAX_RETRY_PER_TID = 2;
   const retryCount = new Map<string, number>();
-  let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
   function flush() {
     queueTimer = null;
@@ -122,8 +121,7 @@ function createStore() {
       .catch(() => {
         // 静默失败：角标不显示，不影响搜索体验。
         // 延迟重新入队（限次数）：被频控/网络抖动的批次角标缺失只是暂时的
-        retryTimer = setTimeout(() => {
-          retryTimer = null;
+        setTimeout(() => {
           for (const it of items) {
             const key = keyOf(it);
             if (statusMap.value[key] || inFlight.has(key)) continue;
@@ -160,7 +158,7 @@ function createStore() {
     return statusMap.value[key];
   }
 
-  return { statusMap, enqueue, statusOf };
+  return { enqueue, statusOf };
 }
 
 let _instance: ReturnType<typeof createStore> | null = null;

@@ -1,9 +1,7 @@
 /**
  * 资源信息流的数据形状（2026-11-05）
  *
- * 首页「今日更新」区块与 /daily 页共用同一套渲染（聊天式消息流），
- * 数据也都来自 /api/daily-resources 与 /api/community-shares 两个接口，
- * 所以类型放在这里统一维护，避免两处各写一份 interface 慢慢漂移。
+ * 首页「今日更新」区块的聊天式消息流使用，数据来自 /api/daily-resources。
  */
 
 export interface DailyFeedItem {
@@ -22,8 +20,6 @@ export interface DailyFeedItem {
   createdAt?: number;
   /** 运营精选（只当标签，不置顶） */
   pinned?: boolean;
-  /** 网友转存专属：被多少人点「获取」交付过 */
-  hot?: number;
   /** 帖子配图（服务端加密 token，渲染时经 /api/cover?t= 代理；没有则空串） */
   cover?: string;
   /** 帖子简介（正文去链接、去频道签名后的一段话） */

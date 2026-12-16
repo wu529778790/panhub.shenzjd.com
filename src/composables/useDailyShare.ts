@@ -54,7 +54,7 @@ export function shareItemText(it: ShareItemLike): string {
  * 全角空格，肉眼一样、字符串不等。**绝不做模糊匹配**：标题真的是两个资源时宁可
  * 各写一遍标题，也不能把两条不同的资源并成一条（并错=用户复制到错的内容）。
  */
-export function titleKeyOf(it: ShareItemLike): string {
+function titleKeyOf(it: ShareItemLike): string {
   // 用清洗后的标题算指纹：同一条帖子的多盘链接原文都带同一段推广尾巴，
   // 剥掉之后才算「同一个标题」，否则合并逻辑会被尾巴里的推广码干扰
   return itemNameOf(it)

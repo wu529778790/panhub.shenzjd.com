@@ -19,7 +19,7 @@
  */
 
 /** 我们接了转存的五家盘型（只用于成员判定，**不含顺序语义**——它们之间按结果数排） */
-export const TRANSFER_DRIVERS: readonly string[] = [
+const TRANSFER_DRIVERS: readonly string[] = [
   "quark",
   "baidu",
   "xunlei",
@@ -42,7 +42,7 @@ export const TRANSFER_DRIVERS: readonly string[] = [
  *
  * 只**重排**，不隐藏、不禁用（与「探活只是猜测」的口径一致）。
  */
-export const LOW_QUALITY_DRIVERS: readonly string[] = [
+const LOW_QUALITY_DRIVERS: readonly string[] = [
   "tianyi",
   "aliyun",
   "mobile",
