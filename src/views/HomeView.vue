@@ -240,9 +240,8 @@ const { keywords: hotKeywords, ensureLoaded: ensureHotKeywords } = useHotKeyword
 // 空状态推荐词：取词表前 5 个（官方站 2026-09-23 口径，替代已下线的热搜统计）
 const emptySuggestions = computed(() => hotKeywords.value.slice(0, 5));
 
-// 站点 logo（与 index.html 的 favicon 同源）
-const LOGO_URL =
-  "https://cdn.jsdmirror.com/gh/wu529778790/img.shenzjd.com@master/blog/imgx-20260828-151509-5bk7.svg";
+// 站点 logo：用本地同源图标（与 index.html 的 favicon 一致，不走第三方 CDN）
+const LOGO_URL = "./icons/logo.svg";
 
 // ===== 搜索 =====
 
