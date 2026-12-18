@@ -23,7 +23,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { formatDayKey, formatDayLabel, dayStartOf } from "../composables/useDailyTime";
-import { shareTextOf, writeClipboard } from "../composables/useDailyShare";
+import { dayShareText, writeClipboard } from "../composables/useDailyShare";
 import DailyChatMessage from "./DailyChatMessage.vue";
 import type { DailyFeedGroup, DailyFeedItem } from "../types/daily";
 
@@ -128,7 +128,7 @@ function isGroupNew(group: DailyFeedGroup): boolean {
 }
 
 async function copyDay(row: { date: string; items: DailyFeedItem[] }) {
-  await writeClipboard(shareTextOf(row.items));
+  await writeClipboard(dayShareText(row.date, row.items));
   copiedDay.value = row.date;
   setTimeout(() => {
     if (copiedDay.value === row.date) copiedDay.value = null;

@@ -7,6 +7,7 @@
  */
 import { PLATFORM_INFO } from "../config/platforms";
 import { stripPromoTrailer } from "../utils/stripPromo";
+import { buildShareText } from "../utils/shareText";
 
 export interface ShareItemLike {
   name: string;
@@ -35,15 +36,20 @@ export function itemNameOf(it: ShareItemLike): string {
   return stripPromoTrailer(it.name) || String(it.name ?? "");
 }
 
-/** 单条口令：标题 + 平台：链接 + 提取码，可直接粘到微信转发 */
+/**
+ * 单条口令（2026-12-18 改）：统一走各盘型官方口令格式（buildShareText）。
+ *
+ * 旧版是「标题 / 夸克网盘：链接 / 提取码」，既不是任何网盘 App 的剪贴板识别
+ * 格式，也容易让用户把裸链接粘到电脑浏览器里打开（落 PC 结算）。现在与搜索
+ * 交付弹窗共用同一份口令文案：夸克多行官方话术、百度单行、迅雷带 # 等。
+ * 清理源站推广尾巴仍走 itemNameOf，保证复制出去的标题干净。
+ */
 export function shareItemText(it: ShareItemLike): string {
-  return [
-    itemNameOf(it),
-    `${platformNameOf(it.platform)}：${it.shareUrl}`,
-    passcodeOf(it) ? `提取码：${passcodeOf(it)}` : "",
-  ]
-    .filter(Boolean)
-    .join("\n");
+  return buildShareText({
+    share_url: it.shareUrl,
+    passcode: it.passcode,
+    name: itemNameOf(it),
+  });
 }
 
 /**
@@ -54,7 +60,7 @@ export function shareItemText(it: ShareItemLike): string {
  * 全角空格，肉眼一样、字符串不等。**绝不做模糊匹配**：标题真的是两个资源时宁可
  * 各写一遍标题，也不能把两条不同的资源并成一条（并错=用户复制到错的内容）。
  */
-function titleKeyOf(it: ShareItemLike): string {
+export function titleKeyOf(it: ShareItemLike): string {
   // 用清洗后的标题算指纹：同一条帖子的多盘链接原文都带同一段推广尾巴，
   // 剥掉之后才算「同一个标题」，否则合并逻辑会被尾巴里的推广码干扰
   return itemNameOf(it)
@@ -96,26 +102,36 @@ export function groupByTitle<T extends ShareItemLike>(items: T[]): ShareGroup<T>
   }));
 }
 
-/** 一组口令：标题一遍，下面逐行列出各盘链接 */
-function shareGroupText(g: ShareGroup): string {
-  return [
-    g.name,
-    ...g.items.map((it) => {
-      const pwd = passcodeOf(it);
-      return [`${platformNameOf(it.platform)}：${it.shareUrl}`, pwd ? `提取码：${pwd}` : ""]
-        .filter(Boolean)
-        .join("\n");
-    }),
-  ].join("\n");
-}
-
 /**
  * 多条口令：空行分隔，一条一段。
  * 同标题的多盘链接合并成一段（标题一遍），与气泡里的呈现保持一致——
  * 复制出去的东西和看到的东西必须是同一个样子。
+ *
+ * 2026-12-18：每条都走 shareItemText（官方口令格式）。同标题多盘时每条口令
+ * 各自带自己的官方话术，App 才能识别——不能再为省标题把话术拼丢。
  */
 export function shareTextOf(items: ShareItemLike[]): string {
-  return groupByTitle(items).map(shareGroupText).join("\n\n");
+  return groupByTitle(items)
+    .map((g) => g.items.map(shareItemText).join("\n\n"))
+    .join("\n\n");
+}
+
+/** 站点地址（「复制整天」尾注指引用，与 QQ 群推送尾注同一入口） */
+const SITE_URL = "https://panhub.shenzjd.com/";
+
+/**
+ * 「复制整天」整段文案（2026-12-18）：在当天全部口令的首尾各加一段——
+ * 开头点明日期 + 时效/和谐风险催尽快保存，结尾引导失效后回站重新搜索。
+ * 日期键是北京时间 YYYY-MM-DD，这里转成「12月18日」口语格式。
+ */
+export function dayShareText(day: string, items: ShareItemLike[]): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+  const dateLabel = m ? `${Number(m[2])}月${Number(m[3])}日` : day;
+  return [
+    `${dateLabel}分享，尽快保存，容易失效，容易和谐`,
+    shareTextOf(items),
+    `如果失效，请访问我们的网址进行重新搜索：${SITE_URL}`,
+  ].join("\n\n");
 }
 
 /** 写剪贴板：优先异步 API，非安全上下文（http/老 WebView）退回 execCommand */

@@ -63,13 +63,14 @@
                变成光秃秃的「夸克网盘：链接」，等于把标题丢了。
                2026-11-24：同标题的多盘条目合并成一块（标题一遍 + 并排几条链接）。 -->
           <div v-for="(g, gi) in groups" :key="g.key" class="bub-item">
-            <a
+            <!-- 2026-12-18：标题不再直接外链跳分享页（桌面点开落 PC 网页版、无移动端
+                 引导、无埋点），改为点开统一交付弹窗：桌面出码/手机出主按钮+口令 -->
+            <button
+              type="button"
               class="bub-title"
               :class="{ 'bub-title--lead': items.length === 1 }"
-              :href="safeUrl(g.items[0].shareUrl) || undefined"
-              target="_blank"
-              rel="noopener noreferrer"
-            >{{ g.name }}</a>
+              @click="openItem(g.items[0])"
+            >{{ g.name }}</button>
 
             <!-- 简介属于整条帖子，挂在第一块下面即可 -->
             <p v-if="gi === 0 && primary.summary" class="bub-desc">{{ primary.summary }}</p>
@@ -84,12 +85,11 @@
                 height="14"
                 loading="lazy"
               />
-              <span class="bub-plat">{{ nameOf(it) }}：</span><a
-                class="bub-url"
-                :href="safeUrl(it.shareUrl) || undefined"
-                target="_blank"
-                rel="noopener noreferrer"
-              >{{ it.shareUrl }}</a><span
+              <span class="bub-plat">{{ nameOf(it) }}：</span><button
+                type="button"
+                class="bub-get"
+                @click="openItem(it)"
+              >获取</button><span
                 v-if="pwdOf(it)"
                 class="bub-pwd"
               > 提取码：{{ pwdOf(it) }}</span><button
@@ -97,7 +97,7 @@
                 class="bub-copy"
                 :class="{ 'bub-copy--ok': copiedId === it.id }"
                 @click="copyText(it)"
-              >{{ copiedId === it.id ? "已复制" : "复制" }}</button>
+              >{{ copiedId === it.id ? "已复制口令" : "复制口令" }}</button>
             </p>
           </div>
 
@@ -119,7 +119,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { API_BASE } from "../config";
-import { safeUrl } from "../utils/safeUrl";
 import { PLATFORM_INFO } from "../config/platforms";
 import { dailyChannelMeta } from "../config/dailyChannels";
 import {
@@ -131,6 +130,7 @@ import {
   shareTextOf,
   writeClipboard,
 } from "../composables/useDailyShare";
+import { presentDelivery } from "../composables/useTransfer";
 import type { DailyFeedItem } from "../types/daily";
 
 const props = defineProps<{
@@ -183,6 +183,21 @@ function nameOf(it: DailyFeedItem): string {
 /** 提取码只在没拼进链接里时单独展示（拼进去了再显示一遍是噪音） */
 function pwdOf(it: DailyFeedItem): string {
   return passcodeOf(it);
+}
+
+/** 打开统一交付弹窗（2026-12-18）：每日更新条目的 shareUrl 本身就是我们账号的
+ *  分享链接，不走 /api/transfer，但桌面二维码、手机「在 X 中打开」、官方口令
+ *  复制、保存提醒与埋点全部复用搜索交付那一套（presentDelivery 直接进 ready 态）。 */
+function openItem(it: DailyFeedItem | undefined): void {
+  if (!it || !it.shareUrl) return;
+  presentDelivery({
+    key: `daily:${it.id}`,
+    url: it.shareUrl,
+    passcode: it.passcode,
+    name: itemNameOf(it),
+    driver: it.platform,
+    source: "daily",
+  });
 }
 
 async function copyText(it: DailyFeedItem) {
@@ -321,11 +336,19 @@ async function copyAll() {
 
 .bub-title {
   display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
   font-size: 14px;
   font-weight: 700;
   line-height: 1.5;
   color: var(--text-primary);
+  text-align: left;
   text-decoration: none;
+  cursor: pointer;
 }
 
 /* 整条消息只有一个资源时，标题当主标题放大一号 */
@@ -365,22 +388,33 @@ async function copyAll() {
   color: var(--text-secondary);
 }
 
-/* 桌面：URL 紧跟平台名，「复制」贴在 URL 后面（福利吧的行内观感） */
-.bub-url {
-  flex: 0 1 auto;
-  min-width: 0;
-  color: #3e5a9e;
-  text-decoration: none;
-  word-break: break-all;
+/* 桌面：平台名后跟「获取」主按钮与「复制口令」（2026-12-18 替换原裸 URL 外链），
+   「获取」点开统一交付弹窗，不再直接跳分享页 */
+.bub-get {
+  flex: none;
+  margin-left: 2px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--primary, #0f766e);
+  color: #fff;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  vertical-align: 1px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: opacity 0.15s;
+}
+
+.bub-get:hover {
+  opacity: 0.88;
 }
 
 .bub-pwd {
   flex: none;
   color: var(--text-secondary);
-}
-
-.bub-url:hover {
-  text-decoration: underline;
 }
 
 .chat-bub .bub-copy {
@@ -424,10 +458,6 @@ async function copyAll() {
   box-shadow: none;
 }
 
-:global(.dark) .bub-url {
-  color: #8fb4f0;
-}
-
 :global(.dark) .chat-bub .bub-copy {
   background: rgba(255, 255, 255, 0.08);
   color: #9dc1f5;
@@ -460,20 +490,14 @@ async function copyAll() {
     width: 140px;
   }
 
-  /* 窄屏改两行：图标+平台+复制一行，URL 整行（长链接少断几次） */
-  .bub-url {
-    flex: 1 1 100%;
-    order: 3;
-    margin-top: 2px;
-  }
-
+  /* 窄屏：「复制口令」贴右，「获取」紧跟平台名，不再需要旧 URL 换行那套 */
   .chat-bub .bub-copy {
     order: 2;
     margin-left: auto;
   }
 
   .bub-pwd {
-    order: 4;
+    order: 1;
   }
 
   .chat-bub {
