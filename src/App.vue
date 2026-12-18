@@ -51,6 +51,8 @@
       <nav class="site-footer__row">
         <a href="#/about" class="footer-link">关于</a>
         <span class="footer-sep" aria-hidden="true">·</span>
+        <a href="#/delete" class="footer-link">侵权投诉</a>
+        <span class="footer-sep" aria-hidden="true">·</span>
         <a href="#/privacy" class="footer-link">隐私政策</a>
         <span class="footer-sep" aria-hidden="true">·</span>
         <span class="footer-copy">© {{ year }} PanHub</span>
@@ -79,6 +81,7 @@ import NoticeModal from "./components/NoticeModal.vue";
 import HomeView from "./views/HomeView.vue";
 import AboutView from "./views/AboutView.vue";
 import PrivacyView from "./views/PrivacyView.vue";
+import DeleteView from "./views/DeleteView.vue";
 import { useAnnouncement } from "./composables/useAnnouncement";
 import { useToast } from "./composables/useToast";
 import { useDarkMode } from "./composables/useDarkMode";
@@ -89,6 +92,7 @@ const VIEWS = {
   home: HomeView,
   about: AboutView,
   privacy: PrivacyView,
+  delete: DeleteView,
 } as const;
 
 const year = new Date().getFullYear();

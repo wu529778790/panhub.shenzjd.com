@@ -17,7 +17,12 @@
       </div>
       <!-- 注意 span 之间不能换行：Vue 会吃掉元素之间仅含空白的换行文本节点，
            分隔符会跟前后文字黏在一起；间距一律由 .hero-tagline__sep 的 margin 给 -->
-      <p class="hero-tagline"><span>10000000+ 网盘资源免费无偿分享</span><span class="hero-tagline__sep" aria-hidden="true">·</span><span class="hero-tagline__platforms">聚合夸克、百度、迅雷、UC、移动等网盘，</span><span>坚持做最全的网盘搜索引擎</span></p>
+      <!-- 文案（2026-12-11 改口径）：只说「检索工具」这一件事——聚合公开分享、
+           用手机扫码或打开 App 保存。此前「10000000+ 资源」「最全」属无法核验的
+           数量与绝对化宣称，踩《广告法》第 9 条，且与「本站不生产内容」的定位矛盾。
+           注意 span 之间不能换行：Vue 会吃掉元素之间仅含空白的换行文本节点，
+           分隔符会跟前后文字黏在一起；间距一律由 .hero-tagline__sep 的 margin 给 -->
+      <p class="hero-tagline"><span>公开网盘分享，一处检索</span><span class="hero-tagline__sep" aria-hidden="true">·</span><span class="hero-tagline__platforms">聚合夸克、百度、迅雷、UC、移动等平台，</span><span>用手机扫码或打开网盘 App 保存</span></p>
     </header>
 
     <SearchBox
@@ -145,6 +150,18 @@
           <div class="empty-card__text">
             <h3>未找到相关资源</h3>
             <p>试试其他关键词，或稍后再试</p>
+            <!-- 关键词太长/太多时的可执行引导（2026-12-02）：给一个一键重搜的核心词 -->
+            <div v-if="emptyKeywordAdvice" class="empty-advice">
+              <span class="empty-advice__text">
+                这个词有 {{ emptyKeywordAdvice.words }} 个词，去掉季数、清晰度和字幕更容易搜到
+              </span>
+              <button
+                type="button"
+                class="empty-advice__tag"
+                @click="quickSearch(emptyKeywordAdvice.term)">
+                只搜「{{ emptyKeywordAdvice.term }}」
+              </button>
+            </div>
           </div>
         </div>
         <div v-if="emptySuggestions.length > 0" class="empty-suggestions">
@@ -192,7 +209,7 @@ import SearchBox from "../components/SearchBox.vue";
 import ResultGroup from "../components/ResultGroup.vue";
 import HotKeywordSection from "../components/HotKeywordSection.vue";
 import DailyUpdateSection from "../components/DailyUpdateSection.vue";
-import { useTransfer } from "../composables/useTransfer";
+import { useTransfer, setTransferSearchTerm } from "../composables/useTransfer";
 import { useSearch } from "../composables/useSearch";
 import { useHotKeywords } from "../composables/useHotKeywords";
 import { platformInfo } from "../config/platforms";
@@ -240,6 +257,38 @@ const { keywords: hotKeywords, ensureLoaded: ensureHotKeywords } = useHotKeyword
 // 空状态推荐词：取词表前 5 个（官方站 2026-09-23 口径，替代已下线的热搜统计）
 const emptySuggestions = computed(() => hotKeywords.value.slice(0, 5));
 
+/**
+ * 空结果页的「关键词太多/太长」引导（2026-12-02 用户拍板）。
+ *
+ * 线上 24h 的 939 次零结果里，不少是把整串「片名 + 季数 + 集数 + 清晰度 + 字幕」
+ * 一次性塞进来（首轮只搜原文，拆词降级要到结果 <10 才跑，而且拆出来的变体仍
+ * 偏整串）。所以空结果页要明确告诉用户「词太多了，去掉修饰再搜」，并给一个
+ * 一键重搜的核心词——比只丢一句「试试其他关键词」可执行得多。
+ *
+ * 触发条件（偏保守，避免对正常短词打扰）：
+ * - 空格/逗号分隔 ≥3 个词、整串 >14 字，或含季集/清晰度/字幕这类修饰词；
+ * - 简化后必须与原词不同，否则不给按钮。
+ */
+const emptyKeywordAdvice = computed(() => {
+  const raw = submittedKw.value.trim();
+  if (!raw) return null;
+  const tokens = raw.split(/[\s,，、|/]+/).filter((t) => t.length > 0);
+  const NOISE_RE =
+    /[0-9一二三四五六七八九十]+\s*(集|季|话|期|卷|部)|4K|8K|1080P|2160P|HDR|REMUX|WEB-?DL|蓝光|内封|中字|字幕|国语|粤语/i;
+  const looksNoisy =
+    tokens.length >= 3 || raw.length > 14 || NOISE_RE.test(raw);
+  if (!looksNoisy) return null;
+  // 核心词取最长的那个词（片名通常最长），再剥掉括注、季集话、清晰度/字幕修饰
+  const core = [...tokens].sort((a, b) => b.length - a.length)[0] ?? raw;
+  const term = core
+    .replace(/[（(【\[][^）)】\]]*[）)】\]]/g, "")
+    .replace(/[0-9一二三四五六七八九十]+\s*(集|季|话|期|卷|部)/g, "")
+    .replace(/(4K|8K|1080P|2160P|HDR|REMUX|WEB-?DL|蓝光|内封|中字|字幕|国粤双语|国语|粤语)/gi, "")
+    .trim();
+  if (!term || term === raw) return null;
+  return { words: tokens.length, term };
+});
+
 // 站点 logo：用本地同源图标（与 index.html 的 favicon 一致，不走第三方 CDN）
 const LOGO_URL = "./icons/logo.svg";
 
@@ -272,6 +321,9 @@ async function doSearch() {
   const keyword = kw.value.trim();
   if (!keyword || loading.value) return;
   submittedKw.value = keyword;
+  // 搜索词上下文（2026-09-24 漏斗闭环）：之后所有「获取」请求都带上 term，
+  // 后端据此把点击/交付归因到搜索词
+  setTransferSearchTerm(keyword);
   syncUrl(keyword);
   await performSearch({
     keyword,
@@ -748,6 +800,34 @@ onMounted(async () => {
   color: var(--text-secondary);
   line-height: 1.6;
 }
+/* 空结果页「关键词太多/太长」引导（2026-12-02） */
+.empty-advice {
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+.empty-advice__text {
+  font-size: 13px;
+  color: var(--text-tertiary);
+  line-height: 1.6;
+}
+.empty-advice__tag {
+  font-size: 13px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--primary);
+  background: transparent;
+  color: var(--primary);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+.empty-advice__tag:hover {
+  background: var(--primary);
+  color: #fff;
+  transform: translateY(-1px);
+}
 /* 空状态右侧的热搜推荐：与左侧图标区并排，窄屏时改为上下堆叠 */
 .empty-suggestions {
   flex: 1 1 320px;
@@ -804,6 +884,9 @@ onMounted(async () => {
   }
   .hero-brand {
     font-size: 24px;
+  }
+  .hero-tagline {
+    font-size: 12.5px;
   }
   .hero-tagline__platforms {
     display: none;

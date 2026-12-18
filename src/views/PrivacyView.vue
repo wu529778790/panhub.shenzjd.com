@@ -62,7 +62,10 @@
         <p>
           如有隐私相关问题，可通过
           <a href="https://t.me/shenzjd_com" target="_blank" rel="noopener noreferrer">Telegram</a>
-          与我们联系。
+          或发送邮件至
+          <a href="mailto:report@shenzjd.com">report@shenzjd.com</a>
+          与我们联系；涉及内容侵权的，请走
+          <a href="#/delete">侵权投诉与处理流程</a>。
         </p>
       </section>
 

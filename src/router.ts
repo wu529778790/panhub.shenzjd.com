@@ -13,12 +13,13 @@
  *   #/            首页（搜索）
  *   #/about       官方声明
  *   #/privacy     隐私政策
+ *   #/delete      侵权投诉与处理流程
  *
  * （2026-12-12 对齐闭源版：删除 #/daily 每日更新页，首页「今日更新」区块保留。）
  */
 import { readonly, ref } from "vue";
 
-type RouteName = "home" | "about" | "privacy";
+type RouteName = "home" | "about" | "privacy" | "delete";
 
 interface RouteState {
   name: RouteName;
@@ -29,9 +30,10 @@ interface RouteState {
 /** 每个页面自己的标题与描述（与闭源官方站页面级 SEO 口径一致） */
 const PAGE_META: Record<RouteName, { title: string; description: string }> = {
   home: {
-    title: "网盘搜索 - 百度网盘、夸克网盘、迅雷资源免费搜 · PanHub",
+    // 2026-12-02 起官方站首页标题 A/B：夸克前置（默认变体 quark-first）
+    title: "网盘搜索 - 夸克网盘、百度网盘、迅雷资源免费搜 · PanHub",
     description:
-      "PanHub 盘搜·云盘搜索：10000000+ 网盘资源免费领，一站搜百度网盘、夸克网盘、迅雷、UC、移动云盘，找到即可复制分享链接免费保存，点开即用。",
+      "PanHub 盘搜·云盘搜索：聚合公开分享的网盘链接，一站搜百度网盘、夸克网盘、迅雷、UC、移动云盘，手机扫码或打开 App 即可保存，点开即用。",
   },
   about: {
     title: "官方声明与站点说明 · PanHub",
@@ -41,6 +43,11 @@ const PAGE_META: Record<RouteName, { title: string; description: string }> = {
   privacy: {
     title: "隐私政策 · PanHub",
     description: "PanHub 隐私政策：说明搜索词、搜索历史等数据的收集与使用方式。",
+  },
+  delete: {
+    title: "侵权投诉与处理流程 · PanHub",
+    description:
+      "PanHub 侵权投诉与处理流程：受理范围、所需材料、提交方式、处理时限与处置措施说明。",
   },
 };
 
@@ -52,6 +59,7 @@ function parseHash(hash: string): RouteState {
   const query = new URLSearchParams(qIndex >= 0 ? raw.slice(qIndex + 1) : "");
   if (path === "about") return { name: "about", query };
   if (path === "privacy") return { name: "privacy", query };
+  if (path === "delete") return { name: "delete", query };
   return { name: "home", query };
 }
 

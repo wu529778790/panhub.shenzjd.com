@@ -1,7 +1,7 @@
 {
-  "name": "PanHub · 网盘搜索",
+  "name": "PanHub · 网盘资源搜索工具",
   "short_name": "PanHub",
-  "description": "一站搜百度网盘、夸克网盘、迅雷、UC、移动云盘资源，找到即可复制分享链接免费保存。",
+  "description": "聚合公开分享的网盘链接，一站检索夸克、百度网盘、115、迅雷等平台",
   "lang": "zh-CN",
   "background_color": "#ffffff",
   "theme_color": "#111111",
