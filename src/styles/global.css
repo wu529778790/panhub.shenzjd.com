@@ -1,5 +1,29 @@
 /* 全局样式重置和现代化设计系统 */
-@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&family=Noto+Sans+SC:wght@400;500;700;900&family=Syne:wght@600;700;800&display=swap");
+
+/* 字体本地化（2026-11-04，替代 Google Fonts 的 CSS @import）
+ *
+ * 原先这里是一行 @import 拉 fonts.googleapis.com 的 Manrope / Noto Sans SC /
+ * Syne 三族：国内 fonts.googleapis.com 基本不可达，CSS 内的 @import 还是串行
+ * 阻塞；Syne 全仓零引用；Noto Sans SC 子集分片体积巨大而中文本就走系统字体。
+ *
+ * 改成：自托管 Manrope latin 可变字体，单文件 24KB 覆盖 400~800 全部字重，
+ * 中文一律回落系统字体栈。unicode-range 划清边界，中文字符不会拿这份文件做
+ * 无意义的匹配。许可：Manrope 为 SIL Open Font License 1.1。
+ *
+ * 路径说明：公开目录的 public/fonts 构建后位于 dist/fonts/，全局样式被打包到
+ * dist/assets/*.css，因此这里用 ../fonts/ 相对路径；站点 base 是 "./"，不能用
+ * 以 / 开头的绝对路径（子路径部署会失效）。
+ */
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url("../fonts/manrope-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
 
 @layer base {
 :root {
@@ -73,7 +97,9 @@ html,
 body {
   margin: 0;
   padding: 0;
-  font-family: "Manrope", "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  /* 西文/数字用自托管 Manrope，中文回落系统字体（Noto Sans SC 仅作系统级回退，
+     不再作为外链字体下载：macOS→PingFang、Windows→微软雅黑、Android→Noto） */
+  font-family: "Manrope", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
   background: var(--bg-body);
   color: var(--text-primary);
   /* 不锁死高度、不禁止溢出：滚动交给文档本身，移动端才有顺滑的原生滚动 */
